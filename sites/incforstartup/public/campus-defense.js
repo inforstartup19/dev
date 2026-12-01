@@ -125,7 +125,7 @@
   function rubric(kind) {
     return '<details class="cdf-rubric"><summary>Què puc preparar per a la defensa?</summary><p>Exemple de rúbrica per orientar l’assaig. ' +
       (kind === 'TR' ? 'Al TR de batxillerat, segueix els criteris i el calendari del teu centre.' : 'Consulta amb la tutoria la rúbrica vigent de la teva titulació.') +
-      '</p><dl>' + criteria.map(([criterion, weight]) => '<div><dt>' + criterion + '</dt><dd>' + weight + '%</dd></div>').join('') +
+      ' El dipòsit i l’acta oficial segueixen el procediment del centre.</p><dl>' + criteria.map(([criterion, weight]) => '<div><dt>' + criterion + '</dt><dd>' + weight + '%</dd></div>').join('') +
       '</dl><p>Practica la síntesi, controla el temps i prepara una resposta sobre el mètode, els resultats i els límits del treball.</p></details>';
   }
 
@@ -173,7 +173,9 @@
       '<button type="button" data-cdf-time="talk" aria-pressed="' + (v.phase === 'talk') + '">Exposició</button>' +
       '<button type="button" data-cdf-time="questions" aria-pressed="' + (v.phase === 'questions') + '"' + (limits.questions === 0 ? ' disabled' : '') + '>Preguntes</button></div>' +
       '<div class="cdf-clock"><span class="cdf-digits" role="timer" aria-label="Temps restant" aria-live="off" data-cdf-digits>' + durationLabel(v.remaining) +
-      '</span><span role="status" aria-live="polite" data-cdf-status>' + labels.status + '</span></div><div class="cp-actions">' +
+      '</span><span role="status" aria-live="polite" data-cdf-status>' + labels.status + '</span></div>' +
+      '<progress class="cdf-remaining" data-cdf-remaining aria-hidden="true" max="' + Math.max(1, limits[v.phase] * 60) +
+        '" value="' + v.remaining + '"></progress><div class="cp-actions">' +
       '<button type="button" data-cdf-time="toggle"' + (!v.enabled || !v.remaining ? ' disabled' : '') + '>' + labels.toggle +
       '</button><button type="button" data-cdf-time="reset">Reinicia el torn</button></div>' +
       '<details class="cdf-notes"><summary>Consulta els apunts del torn</summary>' +
@@ -192,6 +194,9 @@
     const v = clock.read(limits), labels = clockLabels(v);
     const update = (selector, content) => { const item = el.querySelector(selector); if (item.textContent !== content) item.textContent = content; };
     update('[data-cdf-digits]', durationLabel(v.remaining)); update('[data-cdf-status]', labels.status);
+    const remaining = el.querySelector('[data-cdf-remaining]');
+    remaining.max = Math.max(1, limits[v.phase] * 60);
+    remaining.value = v.remaining;
     update('[data-cdf-time="toggle"]', labels.toggle);
     el.querySelector('[data-cdf-time="toggle"]').disabled = !v.enabled || !v.remaining;
     for (const phase of ['talk', 'questions']) el.querySelector('[data-cdf-time="' + phase + '"]').setAttribute('aria-pressed', String(phase === v.phase));
@@ -208,9 +213,12 @@
     const student = ctx.role === 'student' && ctx.isOwner, teacher = ctx.role === 'teacher' && !ctx.isOwner;
     if (!ctx.work || (!student && !teacher)) return '';
     const record = ctx.record || null, state = record?.status, workId = String(ctx.work.id);
-    const start = '<section id="cp-defense" class="cp-section cdf" data-defense-project="' + escape(workId) + '" aria-labelledby="cdf-title"><header class="cdf-heading"><div><h2 id="cdf-title" tabindex="-1">Espai de presentacions</h2>' +
-      (ctx.work.title ? '<p class="cdf-work">' + escape(ctx.work.title) + '</p>' : '') +
-      '<p>Assaig privat amb la tutoria. El dipòsit i l’acta oficial segueixen el procediment del centre.</p></div></header>';
+    const kind = Object.hasOwn(prompts, ctx.work.kind) ? ctx.work.kind : '';
+    const start = '<section id="cp-defense" class="cp-section cdf" data-defense-project="' + escape(workId) +
+      '" aria-labelledby="cdf-title"><header class="cdf-heading"><div><p class="cdf-kicker">Assaig privat amb la tutoria</p>' +
+      '<h2 id="cdf-title" tabindex="-1">Espai de presentacions</h2></div>' +
+      (ctx.work.title ? '<div class="cdf-work"><p class="cdf-kicker">' + (kind || 'Treball') + '</p><p>' + escape(ctx.work.title) + '</p></div>' : '') +
+      '</header>';
     if (ctx.loading) return start + '<p role="status">Recuperant l’assaig…</p></section>';
     if (ctx.unavailable || (record && !Object.hasOwn(activity, state))) return start + '<p role="alert">' +
       escape(ctx.error || 'No hem pogut recuperar l’assaig.') + '</p><button type="button" data-defense-refresh>Reintenta la consulta</button></section>';
@@ -218,6 +226,8 @@
     let content = start + (ctx.stale ? '' : rehearsalAgenda(ctx, record, student));
     if (ctx.error || ctx.stale) content += '<p role="alert">' + escape(ctx.error || 'Hi ha una versió més recent de l’assaig.') + '</p>' +
       (ctx.stale ? '<button type="button" data-defense-refresh>Recupera la versió actual</button>' : '');
+    if (!student && !record) return content + rubric(ctx.work.kind) + '</section>';
+    content += '<div class="cdf-studio"><div class="cdf-script">';
     if (record?.feedback) content += '<section class="cdf-feedback"><h3>Darrer retorn de la tutoria</h3><p class="cdf-written">' + escape(record.feedback) + '</p></section>';
     if (student && (!record || state === 'draft' || state === 'changes_requested')) content += studentForm(ctx, vals, false);
     else if (record) {
@@ -226,7 +236,7 @@
         '><summary>Prepara una nova versió</summary>' + studentForm(ctx, vals, true) + '</details>';
       if (teacher && state === 'submitted' && ctx.canEvaluate === true) content += teacherForm(ctx);
     }
-    return content + (student || record ? timer(vals, workId) : '') + rubric(ctx.work.kind) + '</section>';
+    return content + '</div><div class="cdf-practice">' + timer(vals, workId) + rubric(ctx.work.kind) + '</div></div></section>';
   }
 
   if (typeof document !== 'undefined') {

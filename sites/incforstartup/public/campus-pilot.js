@@ -248,7 +248,7 @@
  let editorScope='campus';const editorCache=new Map();
  const selected=()=>location.hash.startsWith('#campus-treball/')?location.hash.split('/')[1]:null;
  const isPilot=()=>['#campus','#inici','#campus-biblioteca','#campus-universitat','#campus-lliuraments'].includes(location.hash)||location.hash.startsWith('#campus-treball/');
- function reset(){leaveDropbox();homeProjectError='';workspaceDeferred=false;universityView=null;canEvaluate=false;homeNeedsRefresh=false;homeRequest=null;clearProjectRoutes();leaveDefense();pendingDefenses.clear();feedback=null;orientations.clear();loadGeneration++;api=null;member=null;account=null;booted=false;booting=false;busy=false;projects=[];feed=[];work=null;tasks=[];historyRows=[];projectRows=[];proposals=[];loaded='';loadingWork='';editor=null;draft=null;newProject=false;newTask=false;newExcerpt=false;notice='';error='';documents=[];pendingFile=null;fileId=null;editorCache.clear();editorScope='campus';documentReviews=[];reviewError='';aiAvailability=null;aiStatusError='';aiDraft=null;uploadProgress=null;analysisDrafts.clear();}
+ function reset(){menuOpen=false;menuRoute='';leaveDropbox();homeProjectError='';workspaceDeferred=false;universityView=null;canEvaluate=false;homeNeedsRefresh=false;homeRequest=null;clearProjectRoutes();leaveDefense();pendingDefenses.clear();feedback=null;orientations.clear();loadGeneration++;api=null;member=null;account=null;booted=false;booting=false;busy=false;projects=[];feed=[];work=null;tasks=[];historyRows=[];projectRows=[];proposals=[];loaded='';loadingWork='';editor=null;draft=null;newProject=false;newTask=false;newExcerpt=false;notice='';error='';documents=[];pendingFile=null;fileId=null;editorCache.clear();editorScope='campus';documentReviews=[];reviewError='';aiAvailability=null;aiStatusError='';aiDraft=null;uploadProgress=null;analysisDrafts.clear();}
  document.addEventListener('quelcom-account-change',reset);
  function redraw(){if(isPilot())render();}
  async function boot(){if(booting||booted)return;booting=true;const generation=loadGeneration;try{
@@ -290,7 +290,36 @@
  const fieldLabel=(label,required)=>`<span>${label}${required?' '+requiredMark:''}</span>`;
  const input=(key,label,values,max=180,type='text',required=false)=>`<label>${fieldLabel(label,required)}<input type="${type}" name="${key}" maxlength="${max}" ${required?'required':''} value="${e(values[key])}"></label>`;
  const area=(key,label,values,max=6000,required=false)=>`<label>${fieldLabel(label,required)}<textarea name="${key}" maxlength="${max}" rows="4" ${required?'required':''}>${e(values[key])}</textarea></label>`;
- function frame(content){return `<div id="cp-root" class="cp-shell"><nav class="cp-nav" aria-label="Campus"><a href="#campus" class="cp-brand">quelcom <span>CAMPUS</span></a><div>${member?.role==='manager'?'':'<a href="#campus">El meu Campus</a><a href="#campus-lliuraments">Lliuraments</a><a href="#campus-biblioteca">Biblioteca del pilot</a>'}${member?.institution?.id?`<a href="#campus-universitat">${e(member.institution.name)}</a>`:''}<a href="#login">El meu compte</a></div></nav><div class="cp-meta"><span>PILOT REAL · TFG / TFM / TR</span><span>${member?e(({teacher:'Docent assignat',student:'Estudiant',manager:'Gestor d’universitat'})[member.role]||'Participant'):'Accés per invitació'}</span></div>${error?`<p class="cp-alert" role="alert">${e(error)}</p>`:''}${notice?`<p class="cp-success" role="status">${e(notice)}</p>`:''}${content}<footer class="cp-footer">${member?'Treball privat a Quelcom. Només l’autoria i els docents assignats el poden consultar.':'Identifica’t amb el correu autoritzat al pilot.'} Les fitxes de biblioteca es comparteixen separadament i no s’utilitzen automàticament per entrenar IA.</footer></div>`;}
+ let menuRoute='',menuOpen=false;
+ function frame(content){
+  if(menuRoute!==location.hash){menuRoute=location.hash;menuOpen=false;}
+  const manager=member?.role==='manager';
+  const pageKey=manager||universityPage()?'universitat':dropRoute()?'lliuraments':location.hash==='#campus-biblioteca'?'biblioteca':selected()?'treball':'campus';
+  const link=(key,hash,label)=>`<a ${pageKey===key?'aria-current="page" ':''}href="#${hash}">${e(label)}</a>`;
+  const links=(manager?'':link('campus','campus','El meu Campus')+link('lliuraments','campus-lliuraments','Lliuraments')+link('biblioteca','campus-biblioteca','Biblioteca del pilot'))+
+   (member?.institution?.id?link('universitat','campus-universitat',member.institution.name):'')+link('compte','login','El meu compte');
+  const role=member?({teacher:'Docent assignat',student:'Estudiant',manager:'Gestor d’universitat'})[member.role]||'Participant':'Accés per invitació';
+  return `<div id="cp-root" class="cp-shell" data-page="${pageKey}">
+   <nav class="cp-nav" aria-label="Campus" data-expanded="${menuOpen}">
+    <a href="#campus" class="cp-brand"><i class="qe-orbit" aria-hidden="true"></i>quelcom <span>Campus</span></a>
+    <button class="cp-menu-toggle" type="button" aria-expanded="${menuOpen}" aria-controls="cp-navigation">Menú</button>
+    <div id="cp-navigation">${links}</div>
+   </nav>
+   <div class="cp-meta"><span>TFG / TFM / TR</span><span>${e(role)}</span></div>
+   ${error?`<p class="cp-alert" role="alert">${e(error)}</p>`:''}${notice?`<p class="cp-success" role="status">${e(notice)}</p>`:''}${content}
+   <footer class="cp-footer">${member?'Treball privat a Quelcom. Només l’autoria i els docents assignats el poden consultar.':'Identifica’t amb el correu autoritzat al pilot.'} Les fitxes de biblioteca es comparteixen separadament i no s’utilitzen automàticament per entrenar IA.</footer></div>`;
+ }
+ document.addEventListener('click',ev=>{
+  const button=ev.target.closest?.('button.cp-menu-toggle');
+  if(!button||!isPilot())return;
+  menuOpen=!menuOpen;button.setAttribute('aria-expanded',String(menuOpen));
+  button.closest('nav').dataset.expanded=String(menuOpen);
+ });
+ document.addEventListener('keydown',ev=>{
+  if(ev.key!=='Escape'||!menuOpen||!isPilot())return;
+  const button=document.querySelector('.cp-menu-toggle');
+  if(button){menuOpen=false;button.setAttribute('aria-expanded','false');button.closest('nav').dataset.expanded='false';button.focus();}
+ });
  function orientationState(key,kind,project){
   if(!orientations.has(key)){
    orientations.set(key,{flow:guidance.start(kind,project?.orientation_route,firstTaskTitle(project)),
@@ -394,8 +423,8 @@
   }
   return '<div class="cp-projects">'+projects.map(p=>{
    const date=p.updated_at?new Date(p.updated_at):null;
-   return `<a class="cp-card" href="#campus-treball/${e(p.id)}"><span>${e(p.kind)} · PRIVAT</span><h3>${e(p.title)}</h3>
-    ${p.university?`<p>${e(p.university)}</p>`:''}${p.next_step?`<small>${e(p.next_step)}</small>`:''}
+   return `<a class="cp-card qe-work-row" href="#campus-treball/${e(p.id)}"><span class="qe-kind">${e(p.kind)}</span><div><h3>${e(p.title)}</h3>
+    ${p.university?`<p>${e(p.university)}</p>`:''}${p.next_step?`<small>${e(p.next_step)}</small>`:''}</div>
     ${date&&Number.isFinite(date.getTime())?`<p class="cp-date">Desat ${e(date.toLocaleString('ca'))}</p>`:''}</a>`;
   }).join('')+'</div>';
  }
@@ -452,8 +481,87 @@
    }
   });
  }
- function detail(){if(loaded!==selected())return '<p role="status">Recuperant el teu treball…</p>';if(!work)return '<p><a href="#campus">Torna als treballs</a></p>';if(defense&&ownsDefense(defense))return defensePanel();const owner=work.owner_id===account.id;return `<a href="#campus" class="cp-back">Tots els treballs</a><header class="cp-hero"><span>${e(work.kind)} · TREBALL PRIVAT</span><h1>${e(work.title)}</h1><p>${e(work.university)}${work.degree?' · '+e(work.degree):''}</p><small>Desat ${e(new Date(work.updated_at).toLocaleString('ca'))} · versió ${work.revision+1}</small></header><div class="cp-actions"><button data-cp="edit-project">Edita la fitxa</button>${hasProjectAccess()&&globalThis.CampusDefense?'<button type="button" data-defense-open>Espai de presentacions</button>':''}<button data-cp="new-task">Afegeix una tasca</button><button data-cp="reload">Recupera la darrera versió</button>${owner?'<button data-cp="new-excerpt">Proposa un aprenentatge</button>':''}</div>${academicGuide(work.kind)}${detailOrientation()}${editor==='project'?projectForm():`<section class="cp-card cp-brief"><h2>La idea i el proper pas</h2><h3>Objectiu</h3><p>${e(work.objective||'Encara per concretar')}</p><h3>Mètode</h3><p>${e(work.methodology||'Encara per concretar')}</p><h3>Propera acció</h3><p>${e(work.next_step||'Encara per concretar')}</p></section>`}${newTask||(editor&&editor!=='project')?taskForm():''}<h2>Les tasques del treball</h2><p>Afegeix les tasques que siguin útils per a aquest treball, al teu ritme.</p><div class="cp-task-grid">${[...tasks].sort((a,b)=>Number(b.id===work.orientation_task_id)-Number(a.id===work.orientation_task_id)).map(t=>`<article class="cp-card"><span class="cp-status">${labels[t.status]}</span><h3>${e(t.title)}</h3><p>${e(t.why)}</p><details><summary>Com ho treballarem</summary><p>${e(t.how)}</p><h4>Entrega</h4><p>${e(t.deliverable||'Per acordar')}</p><h4>Criteris</h4><p>${e(t.criteria||'Per acordar')}</p><p>${e(t.owner_label)} ${e(t.due||'')}</p></details>${t.blocker?`<p class="cp-alert">${e(t.blocker)}</p>`:''}${t.review_comment?`<p class="cp-feedback"><b>Retorn docent</b><br>${e(t.review_comment)}</p>`:''}<div class="cp-actions">${!['review','done'].includes(t.status)?`<button data-cp-edit="${t.id}">Edita</button>`:''}${({prepare:[['active','Comença']],active:[['review','Demana revisió']],revise:[['active','Reprèn']],review:canEvaluate?[['revise','Demana ajustos'],['done','Marca revisada']]:[],done:canEvaluate?[['revise','Reobre']]:[]})[t.status].map(([s,label])=>`<button data-cp-move="${t.id}" data-status="${s}">${label}</button>`).join('')}</div>${feedbackForm('task',t.id)}</article>`).join('')||'<p class="cp-empty">Encara no hi ha tasques. Pots començar per la fitxa i afegir-ne després.</p>'}</div>${documentPanel()}${newExcerpt?excerptForm():''}<section class="cp-section"><h2>Aprenentatges per a la biblioteca</h2>${proposals.map(l=>`<article class="cp-card"><span>${e(({pending:'Pendent de revisió',published:'Compartit amb el pilot',changes:'Cal ajustar',withdrawn:'Retirat'})[l.status])}</span><h3>${e(l.title)}</h3><p>${e(l.summary)}</p><p>${e(l.learning)}</p>${l.review_comment?`<p class="cp-feedback">${e(l.review_comment)}</p>`:''}<div class="cp-actions">${owner&&l.status!=='withdrawn'?`<button data-cp-withdraw="${l.id}">Retira l’extracte</button>`:''}${canEvaluate&&l.status==='pending'?`<button data-cp-review="${l.id}" data-status="published">Aprova per a la biblioteca</button><button data-cp-review="${l.id}" data-status="changes">Demana ajustos</button>`:''}</div>${feedbackForm('excerpt',l.id)}</article>`).join('')||'<p>El treball és privat. Encara no se n’ha proposat cap extracte.</p>'}</section><details class="cp-section"><summary>Historial del treball i de les tasques</summary>${projectRows.map(r=>`<p>${e(new Date(r.happened_at).toLocaleString('ca'))} · ${r.actor_role==='teacher'?'Docent':'Estudiant'} · Fitxa v${r.snapshot.revision+1}: ${e(r.snapshot.title)}</p>`).join('')}${historyRows.map(r=>`<p>${e(new Date(r.happened_at).toLocaleString('ca'))} · ${r.actor_role==='teacher'?'Docent':'Estudiant'} · ${e(r.after_state.title)} · ${e(labels[r.after_state.status])}</p>`).join('')}</details>`;}
- function library(){return `<header class="cp-hero"><span>CONEIXEMENT COMPARTIT</span><h1>Biblioteca del pilot</h1><p>Extractes autoritzats per l’autoria i revisats pel docent. Els treballs complets continuen privats.</p></header><button data-cp="reload">Actualitza</button><div class="cp-projects">${feed.map(l=>`<article class="cp-card"><span>${e(l.kind)} · CAS REAL DEL PILOT</span><h2>${e(l.title)}</h2><p>${e(l.summary)}</p><h3>Què n’hem après</h3><p>${e(l.learning)}</p></article>`).join('')||'<section class="cp-empty"><h2>El primer aprenentatge està per arribar</h2><p>Des del treball, l’estudiant pot proposar un extracte. El docent el revisa abans de publicar-lo aquí.</p></section>'}</div>`;}
+ function detail(){
+  if(loaded!==selected())return '<p role="status">Recuperant el teu treball…</p>';
+  if(!work)return '<p><a href="#campus">Torna als treballs</a></p>';
+  if(defense&&ownsDefense(defense))return defensePanel();
+  const owner=work.owner_id===account.id;
+  const needsOrientation=!work.drop_space_id&&!orientationConfirmed(work)&&member.role==='student';
+  const place=[work.university,work.degree].filter(Boolean).map(e).join(' · ');
+  const next=String(work.next_step||'').trim();
+  const nextPreview=next.length>200?next.slice(0,200).replace(/\s+\S*$/,'')+'…':next;
+  const orderedTasks=[...tasks].sort((a,b)=>Number(b.id===work.orientation_task_id)-Number(a.id===work.orientation_task_id));
+  const taskCards=orderedTasks.map(t=>{
+   const moves={prepare:[['active','Comença']],active:[['review','Demana revisió']],revise:[['active','Reprèn']],
+    review:canEvaluate?[['revise','Demana ajustos'],['done','Marca revisada']]:[],done:canEvaluate?[['revise','Reobre']]:[]};
+   return `<article class="cp-card qw-task" data-task-status="${e(t.status)}">
+    <span class="cp-status">${e(labels[t.status]||t.status)}</span><h3>${e(t.title)}</h3>${t.why?`<p>${e(t.why)}</p>`:''}
+    <details><summary>Com ho treballarem</summary>${t.how?`<p>${e(t.how)}</p>`:''}
+     <h4>Entrega</h4><p>${e(t.deliverable||'Per acordar')}</p><h4>Criteris</h4><p>${e(t.criteria||'Per acordar')}</p>
+     ${t.owner_label||t.due?`<p>${e([t.owner_label,t.due].filter(Boolean).join(' · '))}</p>`:''}</details>
+    ${t.blocker?`<p class="cp-alert">${e(t.blocker)}</p>`:''}
+    ${t.review_comment?`<p class="cp-feedback"><b>Retorn docent</b><br>${e(t.review_comment)}</p>`:''}
+    <div class="cp-actions">${!['review','done'].includes(t.status)?`<button data-cp-edit="${e(t.id)}">Edita</button>`:''}
+     ${(moves[t.status]||[]).map(([status,label])=>`<button data-cp-move="${e(t.id)}" data-status="${status}">${label}</button>`).join('')}</div>
+    ${feedbackForm('task',t.id)}</article>`;
+  }).join('');
+  const extracts=proposals.map(l=>`<article class="cp-card qw-extract"><span>${e(({pending:'Pendent de revisió',published:'Compartit amb el pilot',changes:'Cal ajustar',withdrawn:'Retirat'})[l.status])}</span>
+   <h3>${e(l.title)}</h3><p>${e(l.summary)}</p><p>${e(l.learning)}</p>${l.review_comment?`<p class="cp-feedback">${e(l.review_comment)}</p>`:''}
+   <div class="cp-actions">${owner&&l.status!=='withdrawn'?`<button data-cp-withdraw="${e(l.id)}">Retira l’extracte</button>`:''}
+   ${canEvaluate&&l.status==='pending'?`<button data-cp-review="${e(l.id)}" data-status="published">Aprova per a la biblioteca</button><button data-cp-review="${e(l.id)}" data-status="changes">Demana ajustos</button>`:''}</div>
+   ${feedbackForm('excerpt',l.id)}</article>`).join('');
+  const orientation=detailOrientation();
+  const orientationSection=orientation?`<div class="qw-orientation" id="qw-orientation" tabindex="-1">${orientation}</div>`:'';
+  const jump=(section,label,count)=>`<button type="button" data-work-section="${section}" aria-controls="qw-${section}">${label}${count===undefined?'':` <span>${count}</span>`}</button>`;
+  return `<div class="qw-work"><a href="#campus" class="cp-back qw-back">Tots els treballs</a>
+   <header class="qw-hero"><div class="qw-title"><p class="qw-label">${e(work.kind)} · Treball privat</p><h1>${e(work.title)}</h1>
+    ${place?`<p class="qw-place">${place}</p>`:''}<small>Desat ${e(new Date(work.updated_at).toLocaleString('ca'))} · versió ${work.revision+1}</small></div>
+    ${next?`<div class="qw-next"><h2>Propera acció</h2><p>${e(nextPreview)}</p>
+     ${nextPreview!==next?`<details><summary>Llegeix l’acció completa</summary><p>${e(next)}</p></details>`:''}</div>`:''}
+   </header>
+   <div class="qw-jumps" role="group" aria-label="Apartats del treball">
+    ${needsOrientation?jump('orientation','Tria l’enfocament'):''}${jump('documents','Documents',documents.length)}${jump('tasks','Tasques',tasks.length)}${jump('brief','Fitxa')}
+    ${hasProjectAccess()&&globalThis.CampusDefense?'<button type="button" data-defense-open>Espai de presentacions</button>':''}
+   </div>
+   ${needsOrientation?orientationSection:''}
+   <div id="qw-documents" tabindex="-1" class="qw-documents">${documentPanel()}</div>
+   <section id="qw-tasks" tabindex="-1" class="qw-section"><div class="qw-section-heading"><h2>Les tasques del treball</h2><button data-cp="new-task">Afegeix una tasca</button></div>
+    ${newTask||(editor&&editor!=='project')?taskForm():''}
+    <div class="cp-task-grid">${taskCards||'<p class="qw-empty">Encara no hi ha tasques. Pots afegir-ne una quan ho necessitis.</p>'}</div></section>
+   <section id="qw-brief" tabindex="-1" class="qw-section"><div class="qw-section-heading"><h2>Fitxa del treball</h2>
+    <div class="cp-actions"><button data-cp="edit-project">Edita la fitxa</button><button data-cp="reload">Recupera la darrera versió</button></div></div>
+    ${editor==='project'?projectForm():`<dl class="qw-brief"><div><dt>Objectiu</dt><dd>${e(work.objective||'Encara per concretar')}</dd></div>
+     <div><dt>Mètode</dt><dd>${e(work.methodology||'Encara per concretar')}</dd></div></dl>`}
+    ${needsOrientation?'':orientationSection}${academicGuide(work.kind)}</section>
+   <section class="qw-section"><div class="qw-section-heading"><h2>Aprenentatges per a la biblioteca</h2>${owner?'<button data-cp="new-excerpt">Proposa un aprenentatge</button>':''}</div>
+    ${newExcerpt?excerptForm():''}${extracts||'<p class="qw-empty">El treball és privat. Encara no se n’ha proposat cap extracte.</p>'}</section>
+   <details class="qw-history"><summary>Historial del treball i de les tasques</summary>${projectRows.map(r=>`<p>${e(new Date(r.happened_at).toLocaleString('ca'))} · ${r.actor_role==='teacher'?'Docent':'Estudiant'} · Fitxa v${r.snapshot.revision+1}: ${e(r.snapshot.title)}</p>`).join('')}${historyRows.map(r=>`<p>${e(new Date(r.happened_at).toLocaleString('ca'))} · ${r.actor_role==='teacher'?'Docent':'Estudiant'} · ${e(r.after_state.title)} · ${e(labels[r.after_state.status])}</p>`).join('')}</details></div>`;
+ }
+ document.addEventListener('click',ev=>{
+  const button=ev.target.closest?.('[data-work-section]');
+  if(!button||!hasProjectAccess())return;
+  const panel=document.getElementById('qw-'+button.dataset.workSection);
+  if(!panel)return;
+  const heading=panel.querySelector('[data-orient-heading],h2');
+  const target=heading||panel;
+  target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'auto'});
+ });
+ function library(){
+  const entries=feed.map(l=>`<article class="qe-excerpt">
+    <span class="qe-kind">${e(l.kind)}</span>
+    <div><h3>${e(l.title)}</h3><p>${e(l.summary)}</p>
+     <details><summary>Què n’hem après</summary><p>${e(l.learning)}</p></details></div>
+   </article>`).join('');
+  return `<div class="qe-library">
+   <header class="qe-library-hero">
+    <div><p class="qe-overline">Coneixement compartit</p><h1>Biblioteca del pilot</h1>
+     <p>Extractes autoritzats per l’autoria i revisats pel docent. Els treballs complets continuen privats.</p></div>
+    <img src="assets/campus-biblioteca.webp" width="980" height="653" alt="">
+   </header>
+   <div class="qe-edition-head"><h2>Extractes del Campus</h2><button data-cp="reload">Actualitza la biblioteca</button></div>
+   ${entries||'<section class="qe-library-empty"><h3>El primer aprenentatge està per arribar</h3><p>Des del treball, l’estudiant pot proposar un extracte. El docent el revisa abans de publicar-lo aquí.</p></section>'}
+  </div>`;
+ }
  function page(){if(!booted)return frame('<p role="status">Connectant amb el teu Campus…</p>');if(!member)return frame(`<header class="cp-hero"><h1>El teu accés al pilot</h1><p>${e(account?.email||'No hem pogut comprovar el compte.')}</p><p>${error?'Torna a comprovar la connexió.':'Aquest compte encara no té una invitació activa. Comunica aquest correu al coordinador perquè et doni d’alta com a estudiant o docent.'}</p></header><button data-cp="reload">Comprova l’accés</button> <a href="#login">Canvia de compte</a>`);if(universityPage())return frame(universityPanel());
   if(!academicMember()||location.hash==='#campus-universitat')return frame('<p>El compte no té cap centre assignat.</p>');
   if(dropRoute())return frame(dropPanel());

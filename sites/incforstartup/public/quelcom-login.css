@@ -1,8 +1,122 @@
-body.quelcom-login{background:#080e1d!important;overflow:auto}body.quelcom-login>aside,body.quelcom-login main>header,body.quelcom-login main>footer{display:none!important}body.quelcom-login main{margin:0!important}body.quelcom-login #view{padding:0!important;max-width:none!important}.ql-page{min-height:100svh;background:radial-gradient(ellipse at 15% 45%,#19344a88,transparent 65%);padding:35px 6vw 50px}.ql-back{font:12px system-ui;color:#a4b9d3}.ql-layout{max-width:1120px;margin:55px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:9vw;align-items:start}.ql-story{padding-top:45px}.ql-story h1{font-size:clamp(36px,4.5vw,62px);line-height:1.1;letter-spacing:-2.3px;font-weight:400;margin:20px 0}.ql-story>p{color:#a0b3cc;line-height:1.8;font-size:15px;max-width:350px}.ql-story>a{font:12px system-ui;color:#c8e3ff}.ql-trust{display:grid;grid-template-columns:30px 1fr;gap:18px 12px;margin:40px 0}.ql-trust span{font-size:10px;color:#6f97bb;align-self:center}.ql-trust p{margin:0;color:#a0b3cc;font-size:12px;line-height:1.7}.ql-panel{border:1px solid #516a883d;border-radius:22px;background:#111c2dd9;padding:30px}.ql-status{font-size:10px;color:#e0c6a3;letter-spacing:.5px}.ql-panel h2{font-size:27px;font-weight:400;margin:20px 0 8px;letter-spacing:-.7px}.ql-subtitle{font-size:12px;color:#9aadc6;margin-bottom:24px}.ql-methods{display:grid;gap:10px}.ql-methods button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border-radius:11px;padding:13px;background:#17263a!important;border:1px solid #45617d66!important;color:#d1dfef!important;cursor:not-allowed;opacity:1}.ql-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#24364c;font:16px system-ui;flex-shrink:0}.ql-methods strong{font-size:12px;font-weight:500}.ql-methods small{display:block;font-size:10px;color:#849cb9;font-weight:400;margin-top:5px}.ql-pending{font-size:8px;font-weight:400;color:#8fa4bf;margin-left:auto}.ql-help{font-size:11px;line-height:1.8;color:#9db0c7;margin:20px 0}.ql-demo{display:block;font:12px system-ui;color:#bcdcff;text-align:center;padding:12px;border:1px solid #51739266;border-radius:10px}.ql-scenarios{margin-top:24px;border-top:1px solid #41597466;padding-top:20px;font-size:11px;color:#9db7d3}.ql-scenarios summary{cursor:pointer}.ql-scenarios label{display:block;margin:20px 0 8px}.ql-scenarios select{width:100%;background:#17263a!important;color:#d1dfef!important;font-size:12px}.ql-scenarios small{display:block;font-size:10px;line-height:1.7;color:#8da0b8}#ql-feedback{padding:16px;border-left:2px solid #97c9ed;margin:18px 0;background:#17263a;line-height:1.7;color:#bdcfe3}#ql-feedback strong{font-weight:500}#ql-feedback p{margin-bottom:0}@media(max-width:700px){.ql-page{padding:24px 20px}.ql-layout{grid-template-columns:1fr;gap:30px;margin-top:20px}.ql-story{padding:0}.ql-story h1{font-size:38px}.ql-story>p{font-size:13px}.ql-trust{display:none}.ql-panel{padding:24px 18px}.ql-methods strong{font-size:11px}}
-/* Identity increment: compact mobile layout and luminous, available controls. */
-.ql-methods button:not(:disabled){cursor:pointer}.ql-methods button:not(:disabled):hover,.ql-demo:hover,.ql-demo-grid a:hover{transform:translateY(-2px);box-shadow:0 0 24px #7dd3fc25;border-color:#8ad9f8!important}.ql-methods button:disabled{opacity:.72}.ql-page a:hover{text-decoration:none;color:#e0f4ff;text-shadow:0 0 14px #8dd7ff88}.ql-page button:focus-visible,.ql-page a:focus-visible,.ql-page input:focus-visible{outline:2px solid #a5e5ff;outline-offset:4px}.ql-context{border-left:2px solid #74b9da;padding:4px 0 4px 18px;margin-top:30px}.ql-context small,.ql-demo-path>span{display:block;font:9px system-ui;letter-spacing:1.6px;color:#8abbd5}.ql-context strong{display:block;font:18px system-ui;color:#d7e9f7;margin-top:9px}.ql-context p{font:12px/1.7 system-ui;color:#9aadc6}.ql-demo-path{margin-top:24px;border-top:1px solid #41597455;padding-top:20px}.ql-demo-path>.ql-demo{margin-top:14px}.ql-demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.ql-demo-grid a{border:1px solid #51739266;border-radius:9px;padding:12px;text-align:center;font:12px system-ui;color:#bcdcff}.ql-demo-path small,#ql-email small{display:block;font:10px/1.6 system-ui;color:#93a8c1}#ql-email{margin-top:22px}#ql-email label{display:block;font:12px system-ui;color:#bcd2e6;margin-bottom:10px}.ql-email-row{display:flex;gap:8px;margin-bottom:8px}.ql-email-row input{min-width:0;width:100%;background:#0c1728;color:#d1dfef;border:1px solid #45617d66;border-radius:9px;padding:12px;font:12px system-ui}.ql-email-row button,.ql-secondary{border:1px solid #51739266;background:#17263a;color:#c1dcf0;border-radius:9px;padding:12px;font:11px system-ui}.ql-email-row button{white-space:nowrap}.ql-email-row :disabled{opacity:.5;cursor:not-allowed}.ql-secondary{width:100%;cursor:pointer}#ql-feedback:empty{display:none}@media(max-width:700px){.ql-layout{gap:22px}.ql-story h1{font-size:32px;letter-spacing:-1px;margin:12px 0}.ql-story>p{margin-bottom:8px}.ql-context{margin-top:16px}.ql-context strong{font-size:15px}.ql-context p{font-size:11px}.ql-panel h2{font-size:24px}.ql-methods button{min-height:64px}.ql-page{padding:22px 16px}.ql-layout{margin-top:18px}.ql-pending{font-size:8px}}
-.qu-space-switch .qu-account{margin-left:auto}body.quelcom-login .qu-space-switch .qu-account{display:none}
-.ql-methods button:disabled{opacity:1}.ql-methods strong{font-size:13px}.ql-methods small{font-size:11px}.ql-pending{font-size:9px;flex-shrink:0}@media(max-width:700px){.ql-story h1{font-size:27px}.ql-story>p,.ql-context p{display:none}.ql-context{margin-top:12px;padding-left:12px}.ql-context strong{font-size:14px}.ql-page{padding-top:16px}.ql-layout{gap:18px}.ql-panel{padding:20px 16px}.ql-methods button{padding:12px 9px;gap:8px}.ql-methods strong{font-size:12px}.ql-methods small{font-size:10px}.ql-pending{max-width:58px;text-align:right}.ql-subtitle{line-height:1.7}.ql-context small{font-size:9px}}
-
-/* Provider marks are decorative; the adjacent label names each action. */
-.ql-icon{width:36px;height:36px;background:transparent;border-radius:0}.ql-icon img{display:block;width:22px;height:22px;object-fit:contain}.ql-icon--github img,.ql-icon--apple img{filter:brightness(0) invert(1)}.ql-icon--google{background:#fff;border-radius:50%;width:30px;height:30px;margin:0 3px}.ql-icon--google img{width:20px;height:20px}
+body.quelcom-login {
+  --ql-ink: #101318;
+  --ql-paper: #f4f3ec;
+  --ql-lime: #d9ff59;
+  --ql-lilac: #c6b7ff;
+  margin: 0;
+  overflow: auto;
+  background: var(--ql-ink) !important;
+  color: var(--ql-paper);
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+body.quelcom-login > aside,
+body.quelcom-login main > header,
+body.quelcom-login main > footer { display: none !important; }
+body.quelcom-login main { margin: 0 !important; }
+body.quelcom-login #view { max-width: none !important; padding: 0 !important; }
+.qu-space-switch .qu-account { margin-left: auto; }
+body.quelcom-login .qu-space-switch .qu-account { display: none; }
+body.quelcom-login .qu-space-switch a {
+  border-color: #484b48; border-radius: .45rem; color: var(--ql-paper); background: #20232a;
+}
+body.quelcom-login .ql-page {
+  min-height: 100svh;
+  padding: clamp(1.25rem, 3.8vw, 3.2rem) max(1.15rem, 5vw) 3rem;
+  background: var(--ql-ink);
+  color: var(--ql-paper);
+}
+.ql-page *, .ql-page { box-sizing: border-box; }
+.ql-frame { width: 100%; max-width: 77rem; margin-inline: auto; }
+.ql-page a { text-decoration: none; }
+.ql-page .ql-back {
+  display: inline-flex; min-height: 44px; align-items: center;
+  color: #d5d6cd; font-size: .94rem; font-weight: 600;
+}
+.ql-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, .88fr);
+  align-items: start; gap: clamp(1.75rem, 5.2vw, 5rem);
+  margin-top: clamp(1rem, 3.5vw, 3rem);
+}
+.ql-story { padding-top: clamp(.8rem, 3vw, 2.4rem); min-width: 0; }
+.ql-story h1 {
+  margin: 0; max-width: 9ch; color: var(--ql-paper);
+  font-size: clamp(3.2rem, 6.8vw, 6.9rem); font-weight: 720; line-height: .97;
+  letter-spacing: -.062em; text-wrap: balance;
+}
+.ql-story h1 em { color: var(--ql-lime); font-style: normal; }
+.ql-story > p { max-width: 38ch; margin: 1.5rem 0 0; font-size: 1.06rem; color: #cbcbc4; line-height: 1.6; }
+.ql-context {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .65rem;
+  width: fit-content; max-width: 100%; margin-top: 1.6rem; padding-top: .75rem; border-top: 2px solid var(--ql-lilac);
+}
+.ql-context span { color: #bebfb8; font-size: .85rem; }
+.ql-context strong { color: var(--ql-paper); font-size: 1rem; }
+.quelcom-login .ql-panel {
+  --ql-panel-line: #b5b6ab; min-width: 0; padding: clamp(1.25rem, 3vw, 2.45rem);
+  border: 0; border-top: .38rem solid var(--ql-lime); border-radius: .35rem;
+  background: var(--ql-paper); color: var(--ql-ink); box-shadow: none; overflow-wrap: anywhere;
+}
+.ql-panel h2, .ql-callback h1 {
+  margin: 0; color: var(--ql-ink); font-size: clamp(2rem, 3.1vw, 3.3rem);
+  font-weight: 720; line-height: 1.05; letter-spacing: -.048em;
+}
+.ql-panel .ql-subtitle, .ql-panel .ql-help { color: #494c45; font-size: .98rem; line-height: 1.5; }
+.ql-panel .ql-subtitle { margin: .7rem 0 1.25rem; }
+.ql-panel .ql-help { margin: 1rem 0; }
+.ql-account-email { color: var(--ql-ink); }
+.ql-methods { display: grid; gap: .55rem; }
+.ql-page .ql-methods button {
+  display: flex; align-items: center; gap: .78rem; width: 100%; min-height: 54px;
+  padding: .67rem .9rem; border: 1px solid #888c82 !important; border-radius: .4rem;
+  background: #fffefa !important; color: var(--ql-ink) !important; font: inherit; text-align: start; cursor: pointer;
+}
+.ql-methods strong { font-size: .98rem; line-height: 1.3; font-weight: 650; }
+.ql-icon { display: grid; flex: 0 0 1.7rem; width: 1.7rem; height: 1.7rem; place-items: center; }
+.ql-icon img { display: block; width: 22px; height: 22px; object-fit: contain; }
+.ql-icon--github img { filter: brightness(0); }
+.ql-page .ql-methods button:disabled { background: #e8e8df !important; border-color: #c4c6ba !important; color: #575a52 !important; cursor: default; }
+.ql-methods button:disabled img { opacity: .73; }
+.ql-methods small { margin-inline-start: auto; color: #585b52; font-size: .77rem; line-height: 1.25; text-align: end; }
+#ql-email { padding-top: 1.05rem; border-top: 1px solid var(--ql-panel-line); margin-top: 1.25rem; }
+#ql-email label { display: block; font-size: .96rem; font-weight: 650; }
+#ql-email .required-mark { margin-inline-start: .2rem; color: #a42533 !important; }
+.ql-email-row { display: flex; flex-wrap: wrap; gap: .45rem; margin: .55rem 0 .45rem; }
+.ql-email-row input, .ql-email-row button, .ql-page .ql-primary, .ql-page .ql-secondary {
+  min-height: 46px; max-width: 100%; padding: .65rem .85rem; border: 1px solid #83877d; border-radius: .4rem;
+  font: inherit; font-size: 1rem; line-height: 1.35;
+}
+.ql-email-row input { min-width: 0; flex: 1 1 9rem; color: var(--ql-ink); background: #fffefa; }
+.ql-email-row button, .ql-page .ql-primary {
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 680;
+  background: var(--ql-ink) !important; border-color: var(--ql-ink) !important; color: var(--ql-paper) !important; cursor: pointer;
+}
+.ql-page .ql-primary { width: 100%; background: var(--ql-lime) !important; color: var(--ql-ink) !important; }
+.ql-page .ql-secondary { display: inline-flex; align-items: center; background: transparent !important; color: var(--ql-ink) !important; cursor: pointer; }
+.ql-email-row :disabled, .ql-secondary:disabled { opacity: .62; cursor: default; }
+#ql-email small { display: block; color: #55594f; font-size: .83rem; line-height: 1.45; }
+#ql-feedback:not(:empty) { margin: 1rem 0 0; border-inline-start: 3px solid #7864b8; padding: .75rem .9rem; background: #e7e2f1; font-size: .94rem; line-height: 1.55; }
+#ql-feedback:empty { margin: 0; }
+.ql-page :is(a,button,input):focus-visible { outline: 3px solid #7054b2; outline-offset: 3px; text-shadow: none; }
+.ql-page .ql-back:focus-visible { outline-color: var(--ql-lilac); }
+.quelcom-login .ql-callback { display: grid; align-content: center; }
+.ql-callback .ql-panel { width: min(100%, 34rem); margin-inline: auto; }
+.ql-wordmark { display: block; margin-bottom: 1.8rem; font-size: 1.3rem; font-weight: 700; letter-spacing: -.05em; }
+@media (hover: hover) and (pointer: fine) {
+  .ql-page .ql-back:hover { color: var(--ql-lime); text-shadow: none; }
+  .ql-page .ql-methods button:not(:disabled):hover, .ql-page .ql-secondary:not(:disabled):hover {
+    background: #e9e3f7 !important; border-color: #8d78ba !important; box-shadow: 0 2px 0 #b6a4d3; text-shadow: none;
+  }
+  .ql-page .ql-primary:hover, .ql-email-row button:not(:disabled):hover { filter: brightness(1.07); box-shadow: 0 2px 0 #7b8d54; text-shadow: none; }
+}
+@media (max-width: 760px) {
+  .ql-layout { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; margin-top: .75rem; }
+  .ql-story { padding-top: 0; }
+  .ql-story h1 { max-width: none; font-size: clamp(2.6rem, 9.5vw, 4rem); }
+  .ql-story > p { margin-top: .65rem; max-width: 55ch; font-size: .95rem; }
+  .ql-context { margin-top: .65rem; padding-top: .4rem; }
+  .ql-panel h2 { font-size: 1.9rem; }
+}
+@media (max-width: 420px) {
+  .ql-email-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ql-methods small { max-width: 6rem; }
+}

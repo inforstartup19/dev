@@ -97,6 +97,11 @@ async function harness(options={}){
   changeAccount(next){user=next;fire('quelcom-account-change');},
   html:()=>c.routes[c.location.hash.slice(1)]?.[1]()||'',
   click(dataset){fire('click',targetFor(dataset));},
+  toggleMenu(){
+   const nav={dataset:{}}, attrs={};
+   const button={dataset:{},setAttribute:(key,value)=>{attrs[key]=value;},closest(s){return s==='button.cp-menu-toggle'?this:s==='nav'?nav:null;}};
+   fire('click',button);return {expanded:attrs['aria-expanded'],rendered:nav.dataset.expanded};
+  },
   setWizard(dataset,value,kind='input'){fire(kind,targetFor(dataset,{value}));},
   assign(teacher,student,mode){fire('submit',{id:'',dataset:{uniTeacher:teacher,uniStudent:student},values:{mode},matches:selector=>selector==='.cu-assignment'});},
   submit(formId,values,action){fire('submit',{id:formId,values},action?{value:action}:undefined);},
@@ -536,4 +541,16 @@ test('a direct submission link loads the inbox before any project or library dat
  await h.go('#campus-biblioteca');await flush();
  assert.ok(activity.includes('projects'));assert.ok(activity.includes('library'));
  assert.match(h.html(),/El primer aprenentatge/);
+});
+
+test('the Campus menu preserves expansion on same-page refresh and collapses after navigation',async()=>{
+ const h=await harness({startAt:'#campus'});
+ assert.match(h.html(),/aria-expanded="false" aria-controls="cp-navigation"/);
+ assert.deepEqual(h.toggleMenu(),{expanded:'true',rendered:'true'});
+ assert.match(h.html(),/aria-expanded="true" aria-controls="cp-navigation"/);
+ await h.go('#campus-biblioteca');
+ const html=h.html();
+ assert.match(html,/aria-expanded="false" aria-controls="cp-navigation"/);
+ assert.match(html,/aria-current="page" href="#campus-biblioteca"/);
+ assert.doesNotMatch(html,/aria-current="page" href="#campus-lliuraments"/);
 });

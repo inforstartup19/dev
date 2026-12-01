@@ -69,16 +69,17 @@
       String(left.label).localeCompare(String(right.label), 'ca'));
     const count = students.filter(student => byStudent.has(student.id) && byStudent.get(student.id) !== 'none').length;
     const summary = count === 1 ? '1 estudiant assignat' : count + ' estudiants assignats';
-    return '<section class="cu-panel" aria-labelledby="cu-assign-title"><h2 id="cu-assign-title">Assignacions docents</h2>' +
+    return '<section class="cu-panel cu-manager" aria-labelledby="cu-assign-title">' +
+      '<div class="cu-rail"><h2 id="cu-assign-title">Assignacions docents</h2>' +
       '<label class="cu-teacher-label" for="cu-teacher">Docent ' + mark + '</label>' +
       '<select id="cu-teacher" name="university_teacher" required' + (locked ? ' disabled' : '') + '>' +
       teachers.map(item => '<option value="' + escape(item.id) + '"' + (item.id === teacher.id ? ' selected' : '') +
         '>' + escape(item.label) + (item.status === 'invited' ? ' · Invitació pendent' : '') + '</option>').join('') + '</select>' +
-      '<p class="cu-count">' + summary + '</p>' +
-      (students.length ? '<div class="cu-list-heading"><h3>Estudiants del centre</h3>' +
-        '<p>Tria el permís de cada estudiant i desa el canvi.</p></div><ul class="cu-list">' +
+      '<p class="cu-count">' + summary + '</p></div>' +
+      '<div class="cu-directory"><div class="cu-list-heading"><h3>Estudiants del centre</h3>' +
+      (students.length ? '<p>Tria el permís de cada estudiant i desa el canvi.</p></div><ul class="cu-list" role="list">' +
         sorted.map(student => assignmentRow(teacher, student, byStudent.get(student.id) || 'none', locked)).join('') +
-        '</ul>' : '<p>Encara no hi ha estudiants al centre.</p>') + '</section>';
+        '</ul>' : '</div><p>Encara no hi ha estudiants al centre.</p>') + '</div></section>';
   }
 
   function personalPanel(role, entries) {
@@ -86,11 +87,12 @@
     const teacher = role === 'teacher', counterpartRole = teacher ? 'student' : 'teacher';
     const rows = list(entries).filter(pair => pair.role === counterpartRole && pair.status === 'active' &&
       Object.hasOwn(modes, pair.mode) && pair.mode !== 'none');
-    return '<section class="cu-panel" aria-labelledby="cu-people-title"><h2 id="cu-people-title">' +
-      (teacher ? 'Els teus estudiants' : 'Els teus docents') + '</h2>' +
-      (rows.length ? '<ul class="cu-list cu-personal">' + rows.map(pair =>
-        '<li><strong>' + escape(pair.label) + '</strong><span>' + modes[pair.mode] + '</span></li>'
-      ).join('') + '</ul>' : '<p>' + (teacher ? 'Encara no tens estudiants assignats amb accés actiu al centre.' :
+    return '<section class="cu-panel cu-people" aria-labelledby="cu-people-title"><div class="cu-list-heading">' +
+      '<h2 id="cu-people-title">' + (teacher ? 'Els teus estudiants' : 'Els teus docents') + '</h2>' +
+      (rows.length ? '<p class="cu-count">' + rows.length + (rows.length === 1 ? ' assignació activa' : ' assignacions actives') +
+        '</p></div><ul class="cu-list cu-personal" role="list">' + rows.map(pair =>
+        '<li><strong>' + escape(pair.label) + '</strong><span class="cu-mode">' + modes[pair.mode] + '</span></li>'
+      ).join('') + '</ul>' : '</div><p>' + (teacher ? 'Encara no tens estudiants assignats amb accés actiu al centre.' :
         'Encara no tens cap docent assignat amb accés actiu al centre.') + '</p>') + '</section>';
   }
 
@@ -101,23 +103,20 @@
     if (!manager && !['teacher', 'student'].includes(role)) return '';
     const refresh = '<button type="button" class="cu-refresh" data-uni-refresh' +
       (loading || saving ? ' disabled' : '') + '>Actualitza les assignacions</button>';
-    const heading = '<section class="cu-space"><header class="cu-header"><div><p class="cu-role">' +
+    const heading = '<section class="cu-space" aria-labelledby="cu-title"><header class="cu-header"><div><p class="cu-role">' +
       (manager ? 'Gestió del centre' : role === 'teacher' ? 'Espai docent' : 'Espai de l’estudiant') +
-      '</p><h1 id="cu-title" tabindex="-1">' + escape(institution.name) + '</h1><p>' +
+      '</p><h1 id="cu-title" tabindex="-1">' + escape(institution.name) + '</h1></div><div class="cu-brief"><p>' +
       (manager ? 'Assigna estudiants a cada docent i decideix qui pot avaluar els seus treballs.' :
         role === 'teacher' ? 'Consulta els estudiants que acompanyes i els permisos de cada assignació.' :
-          'Consulta qui t’acompanya i qui pot avaluar els teus treballs.') + '</p></div>' +
-      '<div class="cu-columns" aria-hidden="true"><i></i><i></i><i></i></div></header>';
+          'Consulta qui t’acompanya i qui pot avaluar els teus treballs.') + '</p>' + refresh + '</div></header>';
     if (loading) return heading + '<p class="cu-status" role="status">Carregant les assignacions…</p></section>';
-    if (error) return heading + '<p class="cp-alert" role="alert">' + escape(error) + '</p>' + refresh + '</section>';
+    if (error) return heading + '<p class="cp-alert" role="alert">' + escape(error) + '</p></section>';
     const ready = manager ? roster?.institution?.id === institution.id : Array.isArray(context.assignments);
-    if (!ready) return heading + '<p class="cu-status" role="status">Les assignacions encara no estan disponibles.</p>' +
-      refresh + '</section>';
+    if (!ready) return heading + '<p class="cu-status" role="status">Les assignacions encara no estan disponibles.</p></section>';
     return heading + (stale ? '<p class="cp-alert" role="alert">Les assignacions han canviat. Actualitza-les abans de desar.</p>' : '') +
       (notice ? '<p class="cp-success" role="status">' + escape(notice) + '</p>' : '') +
       (saving ? '<p class="cu-status" role="status">Desant el canvi…</p>' : '') +
-      (manager ? managerPanel(roster, selectedTeacherId, !!(stale || saving)) : personalPanel(role, context.assignments)) +
-      '<div class="cu-foot">' + refresh + '</div></section>';
+      (manager ? managerPanel(roster, selectedTeacherId, !!(stale || saving)) : personalPanel(role, context.assignments)) + '</section>';
   }
 
   root.CampusUniversity = {render, updateMode};
