@@ -1,0 +1,89 @@
+/* Shared interiors of the project, startup and demonstration spaces. */
+body:is(.pv-active,.startup-active,.qd-active,.uc-active):not(.space-entry-active,.qu-active,.cp-active,.quelcom-login) {
+  background: #101318 !important;
+}
+#view :is(.qd-shell,.su-shell) {
+  --space-ink: #101318;
+  --space-paper: #f4f3ec;
+  --space-lime: #d9ff59;
+  --space-lilac: #c6b7ff;
+  --space-muted: #c3c4ba;
+  --space-rule: #44474b;
+  --space-panel: #202329;
+  --studio-line: var(--space-rule);
+  --studio-muted: var(--space-muted);
+  --portal-accent: var(--space-lime);
+  --portal-muted: var(--space-muted);
+  margin-inline: auto; width: 100%; max-width: 82rem;
+  padding-inline: clamp(1.15rem, 4vw, 3.75rem); background: var(--space-ink); color: var(--space-paper);
+  font-family: 'DM Sans',system-ui,sans-serif; overflow-wrap: anywhere;
+}
+#view :is(.qd-shell,.su-shell) :is(.qd-header,.su-nav,.pv-tabs,.uc-tabs,.qd-footer,.su-footer) { border-color: var(--space-rule); }
+#view :is(.qd-heading,.su-heading) h1 {
+  color: var(--space-paper); font-size: clamp(2.5rem,5.25vw,5.25rem); letter-spacing: -.052em;
+  line-height: 1.02; font-weight: 720; text-shadow: none; text-wrap: balance; overflow-wrap: anywhere;
+}
+#view :is(.qd-heading,.su-heading) p { max-width: 63ch; color: var(--space-muted); font-size: 1.04rem; line-height: 1.65; }
+#view :is(.qd-kicker,.su-eyebrow,.uc-tag,.su-badge,.qd-demo-label span,.pv-save-status) { color: var(--space-lilac); }
+#view :is(.qd-shell,.su-shell) :is(.qd-logo,.su-track h2) { text-shadow: none; }
+#view :is(.qd-shell,.su-shell) :is(h2,h3) { font-weight: 650; letter-spacing: -.028em; }
+#view :is(.qd-shell,.su-shell) :is(.qd-logo small,.qd-demo-label,.qd-small,.qd-coordinate,.su-shell small) { color: var(--space-muted); }
+#view :is(.qd-header nav,.su-nav,.uc-tabs,.pv-tabs) a {
+  color: var(--space-paper) !important; background: transparent !important; border-radius: .3rem; text-decoration: none;
+}
+#view :is(.qd-shell,.su-shell) :is(.qd-header nav,.su-nav,.uc-tabs,.pv-tabs) a:is(.active,[aria-current="page"]) {
+  color: var(--space-lime) !important; border-color: var(--space-lime); text-shadow: none;
+}
+#view :is(.qd-shell,.su-shell) :is(.qd-card,.qd-course,.qd-team,.qd-question,.pv-project,.pv-form,.pv-side,.pv-history article,.pv-history details,.uc-panel,.uc-side,.uc-resume,.uc-context,.uc-note,.su-task,.su-note,.su-empty,.su-context,.su-links a,.su-principles article,.bj-demo,.bj-progress li,.bj-outcome) {
+  color: var(--space-paper); background: var(--space-panel); border: 1px solid var(--space-rule); border-radius: .55rem; box-shadow: none;
+}
+#view :is(.qd-shell,.su-shell) :is(.pv-form,.pv-side,.uc-panel,.uc-side,.uc-resume,.uc-feature,.su-task,.su-note,.pv-project,.su-track) {
+  padding: clamp(1.15rem,2.4vw,2.15rem);
+}
+#view :is(.qd-shell,.su-shell) :is(.pv-form,.pv-side,.pv-project,.uc-panel,.uc-side,.uc-resume,.qd-card-body,.su-task,.su-links,.su-note,.su-principles,.su-context,.bj-demo,.bj-outcome) :is(h2,h3,strong) { color: var(--space-paper); }
+#view :is(.qd-shell,.su-shell) :is(.pv-project,.pv-side,.pv-form,.uc-panel,.uc-side,.uc-resume,.qd-card-body,.su-shell) p,
+#view :is(.qd-shell,.su-shell) :is(.pv-muted,.pv-history p,.su-audience) {
+  color: var(--space-muted); font-size: .99rem; line-height: 1.6;
+}
+#view :is(.qd-shell,.su-shell) :is(.pv-next,.uc-feature,.su-track) {
+  color: var(--space-ink); background: var(--space-paper); border: 1px solid #d5d6cd; border-radius: .55rem; box-shadow: none;
+}
+#view .su-shell .su-track.su-violet { color: var(--space-ink); background: var(--space-lilac); border-color: var(--space-lilac); }
+#view .su-track::before { content: none; }
+#view :is(.qd-shell,.su-shell) :is(.pv-next,.uc-feature,.su-track) :is(h2,h3,p,strong,span,small) { color: var(--space-ink); }
+#view .su-track .su-audience { border-color: #858881; }
+#view .su-track .su-index { color: #474b42; }
+#view .pv-project { border-top: 3px solid var(--space-lilac); }
+#view :is(.qd-shell,.su-shell) :is(.qd-primary,.pv-new,.pv-next button,.su-primary) {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 46px; text-align: center;
+  color: var(--space-ink) !important; background: var(--space-lime) !important; border: 1px solid var(--space-ink) !important;
+  border-radius: .4rem !important; font-size: .95rem !important; font-weight: 680; text-shadow: none;
+}
+#view :is(.qd-shell,.su-shell) :is(label,summary) { color: var(--space-paper); font-size: .94rem; }
+#view :is(.qd-shell,.su-shell) :is(textarea,select,input:not([type="checkbox"]):not([type="radio"])) {
+  max-width: 100%; background: #15171c !important; border: 1px solid #72766d !important; color: var(--space-paper) !important;
+  border-radius: .4rem !important; font: inherit; font-size: 1rem;
+}
+#view :is(.qd-shell,.su-shell) input:is([type="checkbox"],[type="radio"]) { accent-color: var(--space-lime); }
+#view :is(.qd-shell,.su-shell) :is(.su-stages a,.qd-toolbar button,.qd-actions button:not(.qd-primary)) {
+  background: var(--space-panel) !important; color: var(--space-paper) !important; border: 1px solid var(--space-rule) !important; border-radius: .4rem;
+}
+#view :is(.qd-shell,.su-shell) :is(.su-stages a[aria-current="step"],.qd-toolbar button[aria-pressed="true"]) {
+  background: #302d38 !important; border-color: var(--space-lilac) !important; box-shadow: inset 3px 0 var(--space-lilac);
+}
+#view :is(.qd-shell,.su-shell) :is(a,button,summary,input,textarea,select):focus-visible {
+  outline: 3px solid var(--space-lilac); outline-offset: 3px; text-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  #view :is(.qd-shell,.su-shell) a:hover, #view :is(.qd-shell,.su-shell) button:not(:disabled):hover { text-shadow: none; }
+  #view :is(.qd-shell,.su-shell) a:is(.qd-card,.pv-project,.uc-panel,.uc-feature,.su-track):hover { border-color: var(--space-lilac); box-shadow: 0 2px 0 var(--space-lilac); }
+  #view :is(.qd-shell,.su-shell) :is(.qd-header nav,.su-nav,.pv-tabs,.uc-tabs) a:hover { color: var(--space-lime) !important; }
+}
+@media (max-width: 760px) {
+  #view :is(.qd-shell,.su-shell) { padding-inline: max(1.1rem,env(safe-area-inset-left)) max(1.1rem,env(safe-area-inset-right)); }
+  #view :is(.qd-heading,.su-heading) h1 { font-size: clamp(2.05rem,8vw,3rem); }
+  #view :is(.qd-heading,.su-heading) p { font-size: 1rem; }
+  #view :is(.pv-project-grid,.uc-hubs,.uc-two,.uc-community,.qd-grid,.su-tracks,.su-links,.su-principles,.su-workspace,.su-context,.su-orientation) { grid-template-columns: minmax(0,1fr); }
+  #view :is(.qd-shell,.su-shell) :is(.qd-heading,.su-activity,.qd-card,.pv-project,.pv-form,.uc-panel,.su-task) { min-width: 0; }
+  #view :is(.qd-shell,.su-shell) :is(.qd-header nav,.su-nav,.uc-tabs,.pv-tabs) a { display: inline-flex; align-items: center; min-height: 44px; }
+}

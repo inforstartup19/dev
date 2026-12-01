@@ -1,75 +1,91 @@
+/* Guided choice sheet for the student’s academic project. */
 #cp-root .cp-orient {
+  --orient-ink: var(--qe-ink, #101318);
+  --orient-paper: var(--qe-paper, #f4f3ec);
+  --orient-lime: var(--qe-accent, #d9ff59);
+  --orient-lilac: var(--qe-lilac, #c6b7ff);
   box-sizing: border-box;
-  max-width: 48rem;
-  margin: 1.25rem 0;
-  padding: clamp(1.1rem, 3vw, 2rem);
-  border: 1px solid #35546a;
-  border-radius: 18px;
-  background: linear-gradient(140deg, #112739, #0d1929);
-  color: #eef7ff;
-}
-#cp-root .cp-orient-label {
-  color: #9adfe4;
-  font-size: .9rem;
-  font-weight: 650;
-}
-#cp-root .cp-orient h2 {
-  margin: .5rem 0 .65rem;
-  font-size: clamp(1.35rem, 3vw, 1.85rem);
-  line-height: 1.22;
-  color: #eef7ff;
-}
-#cp-root .cp-orient p {
-  margin: .5rem 0 1rem;
-  font-size: 1rem;
-  line-height: 1.55;
-  color: #bfd2e1;
-}
-#cp-root .cp-orient-choices {
-  display: grid;
-  gap: .6rem;
-}
-#cp-root button.cp-orient-option {
-  display: grid;
-  gap: .22rem;
-  width: 100%;
   min-width: 0;
-  padding: .78rem 1rem;
-  text-align: start;
-  white-space: normal;
+  margin: clamp(1.1rem, 3vw, 2rem) 0;
+  padding: clamp(1.2rem, 3.2vw, 2.6rem);
+  border-top: .35rem solid var(--orient-lime);
+  background: var(--orient-paper);
+  color: var(--orient-ink);
   overflow-wrap: anywhere;
 }
-#cp-root .cp-orient-option strong { font-size: 1rem; line-height: 1.4; }
-#cp-root .cp-orient-option span { font-size: .94rem; color: #bed2e2; line-height: 1.45; }
-#cp-root .cp-orient-option:focus-visible, #cp-root .cp-orient-option:hover {
-  border-color: #88cfda!important;
+#cp-root .cp-orient .cp-orient-label {
+  display: block;
+  margin-bottom: .85rem;
+  color: var(--orient-ink);
+  font-size: .75rem;
+  font-weight: 720;
+  line-height: 1.4;
+  letter-spacing: .085em;
+  text-transform: uppercase;
 }
-#cp-root .cp-orient-field {
+#cp-root .cp-orient h2 {
+  max-width: 24ch;
+  margin: .15rem 0 .65rem;
+  color: var(--orient-ink);
+  font-size: clamp(1.7rem, 3.2vw, 3.15rem);
+  line-height: 1.08;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+#cp-root .cp-orient p { max-width: 68ch; margin: .55rem 0 1rem; color: #40443d; line-height: 1.55; }
+#cp-root .cp-orient-choices {
   display: grid;
-  gap: .45rem;
-  margin: 1rem 0 .45rem;
-  font-size: .95rem;
-  color: #cee2ef;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  gap: .75rem;
+  margin: 1.35rem 0 1.1rem;
 }
-#cp-root .cp-orient-field :is(select,textarea) {
+#cp-root .cp-orient button.cp-orient-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: .38rem;
+  width: 100%; min-width: 0; min-height: 44px;
+  padding: clamp(.85rem, 1.8vw, 1.35rem);
+  border: 1px solid #838679 !important;
+  border-radius: .2rem;
+  background: transparent !important; color: var(--orient-ink) !important;
+  text-align: start; white-space: normal; overflow-wrap: anywhere;
+}
+#cp-root .cp-orient-option strong { color: var(--orient-ink); font-size: 1.12rem; font-weight: 690; line-height: 1.25; letter-spacing: -.02em; }
+#cp-root .cp-orient-option span { color: #43463e; font-size: .96rem; font-weight: 450; line-height: 1.45; }
+#cp-root .cp-orient .cp-orient-field { display: grid; min-width: 0; gap: .4rem; margin: 1.05rem 0 .5rem; color: var(--orient-ink); font-weight: 620; }
+#cp-root .cp-orient .required-mark { color: #ab1430; }
+#cp-root .cp-orient .cp-orient-field :is(select,textarea) {
   box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: .68rem .8rem;
-  border: 1px solid #54738a;
-  border-radius: 9px;
-  background: #091726!important;
-  color: #eff8ff!important;
-  font: inherit;
-  font-size: 1rem;
+  width: 100%; min-width: 0; min-height: 44px;
+  padding: .7rem .8rem; margin: 0;
+  border: 1px solid #797b71 !important;
+  border-radius: .2rem;
+  background: #fff !important; color: var(--orient-ink) !important; color-scheme: light;
+  font: inherit; font-size: 1rem; font-weight: 440;
 }
 #cp-root .cp-orient-field textarea { line-height: 1.5; resize: vertical; }
-#cp-root .cp-orient-evidence strong { display: block; color: #dceaf4; font-size: .95rem; }
-#cp-root .cp-orient-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
-#cp-root .cp-orient-actions button { min-height: 44px; white-space: normal; }
-@media(max-width: 480px) {
+#cp-root .cp-orient-field textarea::placeholder { color: #56584f; }
+#cp-root .cp-orient .cp-orient-evidence { margin: 1rem 0; padding: .25rem 0 .25rem .9rem; border-inline-start: .22rem solid #75619e; }
+#cp-root .cp-orient-evidence strong { display: block; color: var(--orient-ink); font-size: .95rem; }
+#cp-root .cp-orient .cp-alert { padding: .8rem 1rem; background: #f9e3de; color: #5e2026; border-inline-start: .22rem solid #a43545; }
+#cp-root .cp-orient-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+#cp-root .cp-orient .cp-orient-actions button {
+  min-height: 44px; border-radius: .2rem; white-space: normal;
+  background: transparent !important; color: var(--orient-ink) !important; border-color: #73766c !important;
+}
+#cp-root .cp-orient .cp-orient-actions .cp-primary { background: var(--orient-ink) !important; color: var(--orient-paper) !important; border-color: var(--orient-ink) !important; }
+#cp-root .cp-orient :is(h2,button,select,textarea):focus-visible { outline: 3px solid #6449a0 !important; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  #cp-root .cp-orient button.cp-orient-option:not(:disabled):hover {
+    background: #e8e2ff !important;
+    border-color: #766298 !important;
+    box-shadow: 0 0 0 1px #776698, 0 0 .9rem #a58cdd42;
+  }
+}
+@media (max-width: 640px) {
   #cp-root .cp-orient { padding: 1rem; }
-  #cp-root .cp-orient-actions { align-items: stretch; flex-direction: column; }
+  #cp-root .cp-orient-choices { grid-template-columns: minmax(0,1fr); gap: .55rem; }
+  #cp-root .cp-orient-actions { flex-direction: column; align-items: stretch; }
 }
