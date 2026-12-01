@@ -482,13 +482,31 @@ test('supervision alone permits follow-up and viewing the submitted rehearsal, w
  h.submit('cp-defense-teacher',{feedback:'Comentari'},'validate');assert.ok(!h.calls.some(row=>row.method==='saveDefense'));
 });
 
-test('campus home prioritizes the teacher-prepared upload path for students',async()=>{
- const h=await harness({startAt:'#campus'});
- assert.match(h.html(),/href="#campus-lliuraments">Obre els meus lliuraments/);
- assert.doesNotMatch(h.html(),/Tria un enfocament abans d.adjuntar/);
+test('home shows the assigned file picker before the list of projects and reuses the same inbox',async()=>{
+ const activity=[];
+ const box={id:'assignment',title:'Memòria de prova',kind:'TFG',subject:'Materials',due_at:new Date(Date.now()+86400000).toISOString(),
+  recipients:[{id:'student',files:[],pending:[]}]};
+ const h=await harness({startAt:'#campus',activity,dropList:async()=>({spaces:[box],students:[]})});
+ const html=h.html();
+ assert.match(html,/<h1>Memòria de prova<\/h1>/);
+ assert.match(html,/data-cd-input/);
+ assert.ok(html.indexOf('data-cd-input')<html.indexOf('id="cp-works-title"'));
+ assert.doesNotMatch(html,/Confirma l.orientació|id="cp-project"/);
  await h.go('#campus-lliuraments');
+ assert.match(h.html(),/Memòria de prova/);
+ await h.go('#inici');
+ assert.match(h.html(),/class="cd-space cd-home"/);
+ assert.equal(activity.filter(action=>action==='dropboxes').length,1);
+ assert.ok(!activity.includes('library'));
+});
+test('unassigned and failed inbox states stay distinct while project links remain available',async()=>{
+ const h=await harness({startAt:'#campus'});
  assert.match(h.html(),/Encara no tens cap lliurament assignat/);
- assert.doesNotMatch(h.html(),/Confirma l.orientació|id="cp-project"/);
+ assert.doesNotMatch(h.html(),/data-cd-input/);
+ const offline=await harness({startAt:'#campus',dropList:async()=>{throw Error('Connexió interrompuda');}});
+ assert.match(offline.html(),/Torna a carregar els lliuraments/);
+ assert.doesNotMatch(offline.html(),/Encara no tens cap lliurament assignat/);
+ assert.match(offline.html(),/href="#campus-treball\//);
 });
 test('teacher can reach the delivery route while a manager-only session cannot load its roster',async()=>{
  const h=await harness({startAt:'#campus',role:'teacher'});assert.match(h.html(),/Gestiona els lliuraments/);

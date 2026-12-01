@@ -63,13 +63,25 @@
         attr('file',file.storage_name) + disabled + ' aria-label="Descarrega ' + label + '"') : '') + '</li>';
   }
 
-  function studentActions(box, state, closed, scheduled, disabled) {
+  function studentActions(box, state, closed, scheduled, disabled, spotlight = false) {
     const recipient = box.recipients[0];
     if (!recipient) return '';
     const files = recipient.files || [], pending = recipient.pending || [];
     const latest = [...files].sort((a,b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at));
-    let body = latest.length ? '<h3 tabindex="-1" data-cd-receipt="' + esc(box.id) + '">Justificant de lliurament</h3><ul class="cd-files">' +
-      receipt(latest[0],recipient,false,box.id,'') + '</ul>' : '';
+    let body = '';
+    if (latest.length) {
+      const file = latest[0];
+      if (spotlight) {
+        body = '<p class="cd-received-file"><strong>' + esc(displayName(file.storage_name)) + '</strong> · Rebut el ' +
+          esc(formatTime(file.submitted_at)) + '</p><details class="cd-receipt-details"><summary data-cd-receipt="' +
+          esc(box.id) + '">Veure el justificant</summary><dl><dt>Lliurament</dt><dd>' + esc(box.title) +
+          '</dd><dt>Document</dt><dd>' + esc(displayName(file.storage_name)) + '</dd><dt>Recepció confirmada</dt><dd>' +
+          esc(formatTime(file.submitted_at)) + ' (' + esc(zone) + ')</dd></dl></details>';
+      } else {
+        body = '<h3 tabindex="-1" data-cd-receipt="' + esc(box.id) + '">Justificant de lliurament</h3><ul class="cd-files">' +
+          receipt(file,recipient,false,box.id,'') + '</ul>';
+      }
+    }
     if (latest.length > 1) body += '<details><summary>Versions anteriors (' + (latest.length - 1) +
       ')</summary><ul class="cd-files">' + latest.slice(1).map(f => receipt(f,recipient,false,box.id,'')).join('') + '</ul></details>';
     if (pending.length) body += '<div class="cd-recovery"><h3>Pendent de confirmar</h3>' +
@@ -109,6 +121,108 @@
       (box.instructions ? '<p class="cd-instructions">' + esc(box.instructions) + '</p>' : '') + content + '</article>';
   }
 
+  const deliveriesLink = label => '<a href="#campus-lliuraments">' + label + '</a>';
+
+  function studentPriority(box, now) {
+    const recipient = box.recipients[0];
+    const due = Date.parse(box.due_at), opens = Date.parse(box.opens_at);
+    if (recipient.pending?.length) return [0, due];
+    if (recipient.files?.length) {
+      const lastReceipt = recipient.files.reduce((at,file) => Math.max(at,Date.parse(file.submitted_at)),0);
+      return [3, -lastReceipt];
+    }
+    if (due < now) return [4, -due];
+    if (opens > now) return [2, opens];
+    return [1, due];
+  }
+
+  function studentHome(state, now) {
+    const ranked = state.data.spaces.filter(box => box.recipients?.length)
+      .map(box => ({box, rank:studentPriority(box,now)}))
+      .sort((a,b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1]);
+    if (!ranked.length) return '<div class="cd-spotlight cd-student cd-home-empty"><p class="cd-eyebrow">Els meus lliuraments</p>' +
+      '<h1>Encara no tens cap lliurament assignat</h1><p>Quan el docent en prepari un per a tu, aquí hi trobaràs el termini i podràs pujar el document.</p></div>';
+    const currentId = state.progress?.id || state.retry?.id || state.justSubmittedId;
+    const {box,rank} = ranked.find(item => item.box.id === currentId) || ranked[0];
+    const delivered = box.recipients[0].files?.length > 0;
+    const closed = Date.parse(box.due_at) < now, scheduled = Date.parse(box.opens_at) > now;
+    const heading = ['Confirmació pendent','El teu pròxim lliurament','Lliurament programat','Lliurament rebut','Termini finalitzat'][rank[0]];
+    const badge = ['Pendent de confirmar','Obert','Programat','Lliurat','Tancat'][rank[0]];
+    const disabled = state.working ? ' disabled' : '';
+    const next = state.justSubmittedId === box.id && ranked[0].box.id !== box.id && ranked[0].rank[0] <= 1;
+    return '<article class="cd-spotlight cd-student cd-card' + (delivered ? ' cd-received' : '') + '"><div class="cd-meta">' +
+      '<p class="cd-eyebrow">' + heading + '</p><span class="cd-badge">' + badge + '</span></div><h1>' + esc(box.title) +
+      '</h1><p class="cd-context">' + [box.kind,box.subject].filter(Boolean).map(esc).join(' · ') + '</p><p class="cd-dates">' +
+      (scheduled ? 'Obertura ' + esc(formatTime(box.opens_at)) + ' · ' : '') +
+      'Data límit ' + esc(formatTime(box.due_at)) + ' (' + esc(zone) + ')</p>' +
+      (box.instructions && !delivered ? '<p class="cd-instructions">' + esc(box.instructions) + '</p>' : '') +
+      studentActions(box,state,closed,scheduled,disabled,true) + '<div class="cd-home-actions">' +
+      (next ? button('next','Veure el següent lliurament',disabled) : '') +
+      deliveriesLink('Tots els meus lliuraments') + '</div></article>';
+  }
+
+  function teacherHome(state, now) {
+    const spaces = state.data.spaces;
+    const receiptCount = box => box.recipients.reduce((sum,r) => sum + (r.files?.length || 0),0);
+    const total = spaces.reduce((sum,box) => sum + receiptCount(box),0);
+    const disabled = state.working ? ' disabled' : '';
+    const received = total ? spaces.filter(box => receiptCount(box)) : spaces;
+    const sorted = [...received].sort((a,b) => {
+      const aDue = Date.parse(a.due_at), bDue = Date.parse(b.due_at);
+      if ((aDue < now) !== (bDue < now)) return aDue < now ? 1 : -1;
+      return aDue < now ? bDue - aDue : aDue - bDue;
+    });
+    const groups = new Map();
+    for (const box of sorted.slice(0,4)) {
+      const subject = box.subject || 'Sense assignatura';
+      if (!groups.has(subject)) groups.set(subject,[]);
+      groups.get(subject).push(box);
+    }
+    let body = '<article class="cd-spotlight cd-teacher"><p class="cd-eyebrow">Espai docent</p><h1>Lliuraments rebuts</h1>' +
+      (total ? '<p class="cd-count">' + total + (total === 1 ? ' document rebut' : ' documents rebuts') + '</p>' :
+        '<p class="cd-home-empty">' + (spaces.length ? 'Encara no has rebut cap document.' :
+          state.data.students.length ? 'Encara no has publicat cap espai de lliurament.' : 'Encara no tens estudiants assignats.') + '</p>');
+    if (groups.size) {
+      body += '<div class="cd-subjects">';
+      for (const [subject,items] of groups) {
+        body += '<section class="cd-subject-group"><h2>' + esc(subject) + '</h2>';
+        for (const box of items) {
+          const authors = box.recipients.filter(r => r.files?.length);
+          const title = '<span class="cd-row-title">' + esc(box.kind) + ' · ' + esc(box.title) + '</span>';
+          const date = '<span class="cd-row-date">Data límit ' + esc(formatTime(box.due_at)) + '</span>';
+          const count = '<span class="cd-row-count">Han lliurat ' + authors.length + ' de ' + box.recipients.length + '</span>';
+          if (!authors.length) {
+            body += '<div class="cd-teacher-row"><div class="cd-row-empty">' + title + date + count + '</div></div>';
+            continue;
+          }
+          body += '<details class="cd-teacher-row"><summary>' + title + date + count + '</summary><ul class="cd-roster">' +
+            authors.map(r => '<li class="cd-person"><strong>' + esc(r.label) + '</strong><ul class="cd-files">' +
+              r.files.map(f => receipt(f,r,true,box.id,disabled)).join('') + '</ul></li>').join('') + '</ul></details>';
+        }
+        body += '</section>';
+      }
+      body += '</div>';
+    }
+    if (sorted.length > 4) {
+      body += '<p class="cd-context">Es mostren 4 de ' + sorted.length +
+        (total ? ' espais amb documents rebuts.' : ' espais de lliurament.') + '</p>';
+    }
+    return body + '<div class="cd-home-actions">' + deliveriesLink('Gestiona els lliuraments') + '</div></article>';
+  }
+
+  function renderHome(state, now = Date.now()) {
+    if (!['student','teacher'].includes(state.role)) return '';
+    const feedback = (state.error ? '<p class="cp-alert" role="alert">' + esc(state.error) + '</p>' : '') +
+      (state.notice ? '<p class="cp-success" role="status">' + esc(state.notice) + '</p>' : '');
+    if (!state.data) {
+      return '<section class="cd-space cd-home">' + feedback + (state.error ?
+        button('reload','Torna a carregar els lliuraments',state.working ? ' disabled' : '') :
+        '<p role="status">Carregant els lliuraments…</p>') + '</section>';
+    }
+    return '<section class="cd-space cd-home">' + feedback +
+      (state.role === 'teacher' ? teacherHome(state,now) : studentHome(state,now)) + '</section>';
+  }
+
   function render(state) {
     const teacher = state.role === 'teacher';
     if (!teacher && state.role !== 'student') return '';
@@ -128,10 +242,10 @@
       (!state.creating ? button('reload','Actualitza els lliuraments', disabled) : '') + '</section>';
   }
 
-  function create({role, api, onChange = () => {}}) {
+  function create({role, api, onChange = () => {}, onDelivered = () => {}}) {
     let alive = true, started = false, draftKey = '', requestId = '', receiptToFocus = '';
     const state = {role, data:null, creating:false, loading:false, working:false, error:'', notice:'',
-      draft:blankDraft(), retry:null, progress:null};
+      draft:blankDraft(), retry:null, progress:null, justSubmittedId:''};
     const changed = () => { if (alive) onChange(); };
     const getBox = id => state.data?.spaces.find(box => box.id === id);
     const load = async () => {
@@ -146,7 +260,10 @@
       try { await operation(); }
       catch (err) {
         if (alive) {
-          if (err.code === 'denied') { state.data = null; state.retry = null; state.creating = false; state.draft = blankDraft(); }
+          if (err.code === 'denied') {
+            state.data = null; state.retry = null; state.creating = false; state.draft = blankDraft();
+            state.justSubmittedId = ''; state.notice = ''; receiptToFocus = '';
+          }
           state.error = err.message || 'No s’ha pogut completar l’acció. Torna-ho a provar.';
         }
       } finally { if (alive) { state.working = false; state.loading = false; state.progress = null; changed(); } }
@@ -187,9 +304,10 @@
       const r = box.recipients[0];
       if (!r.files.some(f => f.storage_name === result.storage_name)) r.files.push(result);
       r.pending = (r.pending || []).filter(f => f.storage_name !== result.storage_name);
-      receiptToFocus = box.id;
+      receiptToFocus = box.id; state.justSubmittedId = box.id;
       state.notice = 'Document lliurat. Ja pots consultar el justificant.';
       state.retry = null;
+      onDelivered();
     }
     async function confirm(box, path) {
       if (role !== 'student' || !box?.recipients[0]?.pending?.some(f=>f.storage_name === path)) return;
@@ -240,17 +358,18 @@
           case 'new': if (role === 'teacher') { state.creating = true; state.error = ''; state.notice = ''; changed(); } break;
           case 'cancel': state.creating = false; state.draft = blankDraft(); draftKey = ''; state.error = ''; changed(); break;
           case 'reload': void reload(); break;
+          case 'next': state.justSubmittedId = ''; state.notice = ''; changed(); break;
           case 'retry': if (state.retry?.id === box?.id && state.retry) void upload(box,state.retry.file,state.retry.key); break;
           case 'confirm': void confirm(box,target.cdFile); break;
           case 'download': void download(box,target); break;
         }
       };
     }
-    return {html:()=>alive ? render(state) : '', bind, busy:()=>state.working,
+    return {html:()=>alive ? render(state) : '', home:()=>alive ? renderHome(state) : '', bind, busy:()=>state.working,
       start() { if (started || !alive) return; started = true; return reload(); },
       refresh() { if (alive && started && !state.working && !state.creating && !state.retry) return reload(); },
       dispose() { alive = false; state.retry = null; state.data = null; state.draft = blankDraft(); }};
   }
-  root.CampusDropbox = {create,render,createPayload};
+  root.CampusDropbox = {create,render,renderHome,createPayload};
   if (typeof module !== 'undefined' && module.exports) module.exports = root.CampusDropbox;
 })(globalThis);

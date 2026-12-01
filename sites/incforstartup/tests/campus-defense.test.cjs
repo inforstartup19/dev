@@ -81,3 +81,32 @@ test('the clock preserves elapsed time per phase on pause, handles delayed brows
   clock.choose('questions'); const noQuestions = {talk:15,questions:0}; clock.start(noQuestions);
   assert.equal(clock.read(noQuestions).running,false);
 });
+
+test('the agenda shows only the latest authorized action, its date and the next step for this role', () => {
+  const submitted = {...rec, updated_at:'2026-11-24T11:45:00+01:00'};
+  const html = defense.render({...tutor,record:submitted,work:{...base.work,title:'<Estudi>'}});
+  assert.match(html, /&lt;Estudi&gt;/);
+  assert.match(html, /<time datetime="2026-11-24T10:45:00.000Z">/);
+  assert.match(html, /Guió enviat a tutoria<\/strong><span class="cdf-participant">Estudiant/);
+  assert.ok(html.indexOf('Darrera activitat') < html.indexOf('Següent pas'));
+  assert.match(html, /data-cdf-jump="cdf-plan-title">Revisa el guió/);
+  assert.match(html, /id="cdf-plan-title" tabindex="-1"/);
+  const returned = defense.render({...base,record:{...submitted,status:'changes_requested'}});
+  assert.match(returned, /Ajustos demanats<\/strong><span class="cdf-participant">Tutoria/);
+  assert.match(returned, /data-cdf-jump="cdf-outline">Edita el guió/);
+  assert.doesNotMatch(returned, /Guió enviat a tutoria/);
+  assert.doesNotMatch(defense.render({...tutor,record:submitted,canEvaluate:false}), /data-cdf-jump="cdf-plan-title"|id="cp-defense-teacher"/);
+});
+
+test('missing, invalid or stale rehearsal metadata does not become a dated event or actionable current version', () => {
+  assert.doesNotMatch(defense.render(tutor), /Darrera activitat|<time |data-cdf-jump/);
+  const empty = defense.render(base);
+  assert.match(empty, /data-cdf-jump="cdf-outline">Comença el guió/);
+  assert.doesNotMatch(empty, /Darrera activitat|<time /);
+  const invalidDate = defense.render({...base,record:{...rec,updated_at:'not a date'}});
+  assert.match(invalidDate, /Guió enviat a tutoria/);
+  assert.doesNotMatch(invalidDate, /<time |Invalid Date/);
+  const stale = defense.render({...base,record:rec,stale:true});
+  assert.match(stale, /data-defense-refresh/);
+  assert.doesNotMatch(stale, /cdf-agenda|data-cdf-jump/);
+});

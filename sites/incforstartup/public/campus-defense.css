@@ -3,7 +3,16 @@
 #cp-root .cdf-heading>div { flex:1 1 18rem; }
 #cp-root .cdf-heading h2 { margin:0 0 .45rem; }
 #cp-root .cdf-heading p { color:var(--cdf-muted); margin:0; max-width:56ch; line-height:1.55; }
-#cp-root .cdf-badge { padding:.35rem .7rem; color:#caf9f2; background:#112b33; border:1px solid #37616a; font-size:.84rem; border-radius:20px; }
+#cp-root .cdf-heading .cdf-work { color:#e4f6fb; font-weight:650; overflow-wrap:anywhere; margin:.4rem 0; }
+#cp-root .cdf-agenda { list-style:none; margin:1.1rem 0; padding:0; border-top:1px solid var(--cdf-line); }
+#cp-root .cdf-agenda li { display:grid; grid-template-columns:minmax(8rem,11rem) minmax(0,1fr); gap:.45rem 1.4rem; margin:0; padding:.9rem 1rem; border-bottom:1px solid var(--cdf-line); }
+#cp-root .cdf-when { color:var(--cdf-muted); font-weight:650; font-size:.88rem; }
+#cp-root .cdf-when time, #cp-root .cdf-participant { display:block; font-size:.85rem; font-weight:400; color:var(--cdf-muted); margin:.18rem 0 0; }
+#cp-root .cdf-next { background:#102833; border-inline-start:3px solid #80d5d9; }
+#cp-root .cdf-next .cdf-when { color:#a0e8e4; }
+#cp-root .cdf-next p { color:#e9f4f8; line-height:1.5; margin:0; }
+#cp-root .cdf-next .cp-actions { margin:.65rem 0 0; }
+#cp-root .cdf :is(#cdf-plan-title,#cdf-timer-title,#cdf-outline) { scroll-margin-block-start:1rem; }
 #cp-root .cdf fieldset { margin:0; padding:0; min-width:0; border:0; }
 #cp-root .cdf legend, #cp-root .cdf h3 { font-size:1.2rem; color:#eff9ff; font-weight:650; letter-spacing:-.015em; }
 #cp-root .cdf legend { margin:0; padding:0; }
@@ -32,11 +41,14 @@
 #cp-root .cdf-rubric dl { margin:.75rem 0; max-width:32rem; }
 #cp-root .cdf-rubric dl div { display:flex; justify-content:space-between; column-gap:1rem; padding:.4rem .1rem; border-bottom:1px solid var(--cdf-line); }
 #cp-root .cdf-rubric dd { margin:0; font-variant-numeric:tabular-nums; color:#cff5f3; }
+@media(max-width:600px) {
+  #cp-root .cdf-agenda li { grid-template-columns:minmax(0,1fr); padding:.85rem; }
+  #cp-root .cdf-when time { display:inline; margin-inline-start:.5rem; }
+}
 @media(max-width:480px) {
   #cp-root .cdf .cp-actions>button { flex:1 1 min(100%,9.25rem); }
   #cp-root .cdf { padding:1rem; }
   #cp-root .cdf-phases>button { flex:1; }
 }
-#cp-root .cdf-jump { margin-top:.85rem; }
 #cp-root .cdf-notes { border-top:1px solid #416173; margin-top:1rem; }
 #cp-root .cdf-notes p { margin:.3rem 0; }

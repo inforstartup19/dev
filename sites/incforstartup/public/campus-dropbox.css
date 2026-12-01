@@ -58,3 +58,139 @@
   #cp-root .cd-actions { align-items: stretch; }
   #cp-root .cd-header .cp-primary { width: 100%; }
 }
+
+#cp-root .cd-space { min-width: 0; font-size: 1rem; line-height: 1.5; }
+#cp-root .cd-header { height: auto; min-height: 0; font-size: 1rem; }
+#cp-root .cd-home { max-width: none; margin: clamp(1.15rem, 3.5vw, 2.5rem) 0; }
+#cp-root .cd-spotlight {
+  min-width: 0;
+  padding: clamp(1.3rem, 3.5vw, 2.8rem);
+  overflow-wrap: anywhere;
+  border: 1px solid #375967;
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(ellipse at 98% -25%, #27546570, transparent 53%),
+    linear-gradient(120deg, #102737, #101c2e 80%);
+  box-shadow: inset 0 1px 0 #c6f7fa0d;
+}
+#cp-root .cd-spotlight .cd-eyebrow {
+  margin: 0 0 .65rem;
+  color: #a4dedd;
+  font-size: .79rem;
+  font-weight: 650;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+}
+#cp-root .cd-spotlight h1 {
+  max-width: 27ch;
+  margin: 0 0 1rem;
+  color: #f0f8fc;
+  font-size: clamp(2rem, 3.9vw, 3.3rem);
+  font-weight: 650;
+  line-height: 1.07;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+#cp-root .cd-spotlight .cd-meta { justify-content: space-between; align-items: center; margin-bottom: .9rem; }
+#cp-root .cd-spotlight .cd-meta .cd-eyebrow { margin: 0; }
+#cp-root .cd-context { margin: 0; color: #d3e6ee; font-weight: 600; }
+#cp-root .cd-spotlight .cd-instructions { max-width: 70ch; }
+#cp-root .cd-spotlight .cd-badge { font-size: .82rem; font-weight: 600; }
+#cp-root .cd-spotlight .cd-dates { margin: .55rem 0; font-variant-numeric: tabular-nums; }
+#cp-root .cd-spotlight .cd-pick {
+  margin-top: 1.25rem;
+  padding: clamp(1rem, 2.5vw, 1.55rem);
+  border-color: #527684;
+  background: #0c202e;
+}
+#cp-root .cd-spotlight .cd-pick label { max-width: 100%; }
+#cp-root .cd-received { border-color: #476d68; }
+#cp-root .cd-received-file {
+  margin: 1.15rem 0 .65rem;
+  padding-inline-start: .9rem;
+  border-inline-start: 2px solid #82c9bd;
+  overflow-wrap: anywhere;
+}
+#cp-root .cd-received-file strong { color: #e8f7f4; }
+#cp-root .cd-receipt-details { color: var(--cd-muted); }
+#cp-root .cd-receipt-details summary { width: fit-content; max-width: 100%; }
+#cp-root .cd-receipt-details dl {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .4rem 1.25rem;
+  margin: .25rem 0 1rem; padding: 1rem; border-inline-start: 2px solid #45656b; background: #0c202a;
+}
+#cp-root .cd-receipt-details dd { margin: 0; color: #e1efef; }
+#cp-root .cd-receipt > div { min-width: 0; overflow-wrap: anywhere; flex: 1 1 12rem; }
+#cp-root .cd-space [data-cd-receipt]:focus-visible { outline: 2px solid var(--cd-accent); outline-offset: 3px; }
+#cp-root .cd-count {
+  display: inline-block;
+  margin: 0;
+  padding: .23rem .65rem;
+  border: 1px solid #426470;
+  border-radius: .45em;
+  background: #1a3844;
+  color: #c3efea;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+#cp-root .cd-subjects { display: grid; gap: 1.15rem; margin-top: 1.35rem; }
+#cp-root .cd-subject-group { min-width: 0; }
+#cp-root .cd-subject-group h2 {
+  margin: 0 0 .5rem;
+  color: #e6f4f8;
+  font-size: 1.12rem;
+  font-weight: 650;
+}
+#cp-root .cd-space .cd-teacher-row { margin: 0; border-top: 1px solid var(--cd-border); }
+#cp-root .cd-teacher-row > :is(summary, .cd-row-empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) minmax(4rem, auto);
+  align-items: center;
+  gap: .45rem 1.3rem;
+  padding: .7rem .45rem;
+  border-radius: .35rem;
+  list-style: none;
+}
+#cp-root .cd-teacher-row > summary { position: relative; padding-inline-end: 2.1rem; }
+#cp-root .cd-teacher-row > summary::after {
+  content: ""; position: absolute; inset-inline-end: .5rem; top: 50%; width: .72rem; height: .72rem; transform: translateY(-50%);
+  background: linear-gradient(var(--cd-accent),var(--cd-accent)) center / 100% 2px no-repeat,
+    linear-gradient(var(--cd-accent),var(--cd-accent)) center / 2px 100% no-repeat;
+}
+#cp-root .cd-teacher-row[open] > summary::after { background-size: 100% 2px, 0 0; }
+#cp-root .cd-teacher-row > summary::-webkit-details-marker { display: none; }
+#cp-root .cd-teacher-row[open] > summary { background: #1c3444; }
+#cp-root .cd-row-title { color: #e6f4fa; font-weight: 600; }
+#cp-root .cd-row-date { color: var(--cd-muted); font-size: .87rem; }
+#cp-root .cd-row-count { justify-self: end; color: var(--cd-accent); font-size: .875rem; font-weight: 600; }
+#cp-root .cd-row-date, #cp-root .cd-row-count { font-variant-numeric: tabular-nums; }
+#cp-root .cd-teacher-row .cd-roster { padding-inline: .5rem; }
+#cp-root .cd-home-empty { color: var(--cd-muted); }
+#cp-root .cd-home-empty > p:last-child { max-width: 55ch; margin-bottom: 0; }
+#cp-root .cd-home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.2rem; margin-top: .75rem; }
+#cp-root .cd-home-actions a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: .35rem 0;
+  color: var(--cd-accent);
+  font-size: .925rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+#cp-root .cd-home a:focus-visible { outline: 2px solid var(--cd-accent); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  #cp-root .cd-pick label:hover { background: #d3faf5; box-shadow: 0 0 1rem #8be4dd22; }
+  #cp-root .cd-teacher-row > summary:hover { background: #1b3544; }
+  #cp-root .cd-home-actions a:hover { color: #f0ffff; text-shadow: 0 0 .7rem #75d7e177; }
+}
+@media (max-width: 640px) {
+  #cp-root .cd-spotlight { border-radius: 1.05rem; }
+  #cp-root .cd-spotlight h1 { font-size: clamp(1.75rem, 7.8vw, 2.35rem); }
+  #cp-root .cd-spotlight .cd-pick { padding: .9rem; }
+  #cp-root .cd-spotlight .cd-pick label { justify-content: center; width: 100%; }
+  #cp-root .cd-teacher-row > :is(summary, .cd-row-empty) { grid-template-columns: minmax(0,1fr) auto; gap: .18rem .65rem; }
+  #cp-root .cd-receipt-details dl { grid-template-columns: minmax(0,1fr); gap: 0; }
+  #cp-root .cd-receipt-details dt:not(:first-child) { margin-top: .65rem; }
+  #cp-root .cd-row-title { grid-column: 1 / -1; }
+  #cp-root .cd-spotlight .cd-receipt { align-items: flex-start; }
+}

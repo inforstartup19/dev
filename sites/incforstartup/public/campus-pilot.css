@@ -77,3 +77,15 @@ body.cp-active #view{padding:0!important;max-width:none!important;margin:0!impor
  font-weight: 700; text-decoration: none; box-sizing: border-box;
 }
 #cp-root .cp-actions a.cp-drop-action:is(:hover,:focus-visible) { background:#d8fbff; color:#09222c; }
+
+.cp-home-works{margin-block:clamp(2rem,4vw,3.5rem);min-width:0}
+.cp-works-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem 1.5rem}
+.cp-works-heading h2{margin:0;font-size:clamp(1.35rem,2.4vw,1.8rem);line-height:1.2}
+.cp-works-heading .cp-actions{margin:0}
+.cp-home-works .cp-card h3{margin:.65rem 0;font-size:1.25rem}
+.cp-work-empty{color:#b7cbdc;line-height:1.5}
+@media (max-width:640px){
+ .cp-works-heading{align-items:flex-start;flex-direction:column}
+ .cp-works-heading .cp-actions{width:100%;margin:0}
+ .cp-works-heading .cp-actions button{min-height:44px;font-size:.88rem}
+}

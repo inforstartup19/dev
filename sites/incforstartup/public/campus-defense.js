@@ -6,10 +6,53 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
   const mark = '<span class="required-mark" aria-hidden="true">*</span>';
-  const statuses = {
-    draft: 'Esborrany', submitted: 'En revisió de la tutoria',
-    changes_requested: 'Ajustos demanats', rehearsed: 'Assaig validat'
+  const activity = {
+    draft: ['Esborrany desat', 'Estudiant'],
+    submitted: ['Guió enviat a tutoria', 'Estudiant'],
+    changes_requested: ['Ajustos demanats', 'Tutoria'],
+    rehearsed: ['Assaig validat', 'Tutoria']
   };
+  const displayDate = new Intl.DateTimeFormat('ca-ES', {dateStyle:'medium', timeStyle:'short'});
+
+  function rehearsalAgenda(ctx, record, student) {
+    const state = record?.status;
+    let last = '';
+    if (record) {
+      // The service exposes the latest version visible to this role.
+      const [action, participant] = activity[state];
+      const at = typeof record.updated_at === 'string' ? Date.parse(record.updated_at) : NaN;
+      const date = Number.isFinite(at)
+        ? '<time datetime="' + new Date(at).toISOString() + '">' + escape(displayDate.format(at)) + '</time>' : '';
+      last = '<li><div class="cdf-when">Darrera activitat' + date +
+        '</div><div><strong>' + action + '</strong><span class="cdf-participant">' + participant + '</span></div></li>';
+    }
+    let next, target, label;
+    if (student && (!state || state === 'draft' || state === 'changes_requested')) {
+      next = state === 'changes_requested' ? 'Incorpora el retorn de la tutoria al guió.' :
+        state === 'draft' ? 'Completa el guió i envia’l a tutoria quan estigui a punt.' : 'Prepara el guió de la primera exposició.';
+      target = 'cdf-outline'; label = state ? 'Edita el guió' : 'Comença el guió';
+    } else if (student) {
+      next = state === 'submitted' ? 'La tutoria revisarà el guió. Mentrestant, pots practicar l’exposició.' :
+        'Practica l’exposició amb el guió validat.';
+      target = 'cdf-timer-title'; label = 'Obre el temporitzador';
+    } else if (state === 'submitted' && ctx.canEvaluate === true) {
+      next = 'Llegeix el guió i dona un retorn a l’estudiant.';
+      target = 'cdf-plan-title'; label = 'Revisa el guió';
+    } else if (state === 'submitted') {
+      next = 'Tens permís de seguiment. La revisió correspon a un docent amb permís d’avaluació.';
+    } else if (state === 'rehearsed') {
+      next = 'Pots consultar el guió validat i el retorn de la tutoria.';
+    } else {
+      next = record ? 'L’estudiant pot revisar el guió i tornar-lo a enviar a tutoria.' :
+        'Encara no has rebut cap assaig. L’estudiant ha d’enviar el guió a tutoria.';
+    }
+    const jump = target && !ctx.busy
+      ? '<button type="button" class="cp-primary" data-cdf-jump="' + target + '">' + label + '</button>' : '';
+    const clockJump = (student || record) && !ctx.busy && target !== 'cdf-timer-title'
+      ? '<button type="button" data-cdf-jump="cdf-timer-title">Obre el temporitzador</button>' : '';
+    return '<ol class="cdf-agenda" aria-label="Seguiment de l’assaig" role="list">' + last +
+      '<li class="cdf-next"><div class="cdf-when">Següent pas</div><div><p>' + next + '</p>' + (jump || clockJump ? '<div class="cp-actions">' + jump + clockJump + '</div>' : '') + '</div></li></ol>';
+  }
   const prompts = {
     TR: 'Quina pregunta t’has fet, què has observat i què has après?',
     TFG: 'Quin problema has abordat, com l’has treballat i què demostren els resultats?',
@@ -47,7 +90,7 @@
     const saveDisabled = ctx.stale || ctx.busy ? ' disabled' : '';
     return '<form id="cp-defense-student" class="cp-form cdf-form"><fieldset' + locked + '><legend>' +
       (revising ? 'Nova versió del guió' : 'El teu guió') + '</legend>' +
-      '<label><span>Guió de l’exposició ' + mark + '</span><textarea name="outline" rows="5" maxlength="6000" required aria-describedby="cdf-outline-help" placeholder="' +
+      '<label><span>Guió de l’exposició ' + mark + '</span><textarea id="cdf-outline" name="outline" rows="5" maxlength="6000" required aria-describedby="cdf-outline-help" placeholder="' +
       escape(prompts[ctx.work.kind] || prompts.TFG) + '">' + escape(values.outline) + '</textarea></label>' +
       '<p class="cp-hint" id="cdf-outline-help">L’esborrany és privat fins que l’enviïs a tutoria. Per enviar-lo cal escriure el guió.</p>' +
       '<label><span>Preguntes que vols preparar</span><textarea name="questions" rows="3" maxlength="3000" placeholder="Quina decisió et poden demanar que justifiquis?">' +
@@ -63,7 +106,7 @@
   function savedPlan(record, documents) {
     if (!record) return '';
     const attachment = allowedFile(record.attachment) ? record.attachment : '';
-    return '<div class="cdf-plan"><h3>Guió de l’assaig</h3>' +
+    return '<div class="cdf-plan"><h3 id="cdf-plan-title" tabindex="-1">Guió de l’assaig</h3>' +
       (record.outline ? '<p class="cdf-written">' + escape(record.outline) + '</p>' : '<p>El guió encara és buit.</p>') +
       (record.questions ? '<h4>Preguntes preparades</h4><p class="cdf-written">' + escape(record.questions) + '</p>' : '') +
       (attachment ? '<h4>Material de suport</h4><p>' + escape(documentLabel(attachment)) + '</p>' +
@@ -166,39 +209,40 @@
     if (!ctx.work || (!student && !teacher)) return '';
     const record = ctx.record || null, state = record?.status, workId = String(ctx.work.id);
     const start = '<section id="cp-defense" class="cp-section cdf" data-defense-project="' + escape(workId) + '" aria-labelledby="cdf-title"><header class="cdf-heading"><div><h2 id="cdf-title" tabindex="-1">Espai de presentacions</h2>' +
-      '<p>Prepara la defensa amb la tutoria. El dipòsit i l’acta oficial segueixen el procediment del centre.</p></div>';
-    if (ctx.loading) return start + '</header><p role="status">Recuperant l’assaig…</p></section>';
-    if (ctx.unavailable || (record && !Object.hasOwn(statuses, state))) return start + '</header><p role="alert">' +
+      (ctx.work.title ? '<p class="cdf-work">' + escape(ctx.work.title) + '</p>' : '') +
+      '<p>Assaig privat amb la tutoria. El dipòsit i l’acta oficial segueixen el procediment del centre.</p></div></header>';
+    if (ctx.loading) return start + '<p role="status">Recuperant l’assaig…</p></section>';
+    if (ctx.unavailable || (record && !Object.hasOwn(activity, state))) return start + '<p role="alert">' +
       escape(ctx.error || 'No hem pogut recuperar l’assaig.') + '</p><button type="button" data-defense-refresh>Reintenta la consulta</button></section>';
     const vals = {outline: '', questions: '', attachment: '', talk_minutes: 15, question_minutes: 10, ...record, ...ctx.draft};
-    let content = start + '<span class="cdf-badge">' + (record ? statuses[state] : 'Pendent de preparar') + '</span></header>';
-    if (student || record) content += '<button type="button" class="cdf-jump" data-cdf-time="focus">Ves al temporitzador d’assaig</button>';
+    let content = start + (ctx.stale ? '' : rehearsalAgenda(ctx, record, student));
     if (ctx.error || ctx.stale) content += '<p role="alert">' + escape(ctx.error || 'Hi ha una versió més recent de l’assaig.') + '</p>' +
       (ctx.stale ? '<button type="button" data-defense-refresh>Recupera la versió actual</button>' : '');
-    if (record?.feedback) content += '<aside class="cdf-feedback"><h3>Darrer retorn de la tutoria</h3><p class="cdf-written">' + escape(record.feedback) + '</p></aside>';
+    if (record?.feedback) content += '<section class="cdf-feedback"><h3>Darrer retorn de la tutoria</h3><p class="cdf-written">' + escape(record.feedback) + '</p></section>';
     if (student && (!record || state === 'draft' || state === 'changes_requested')) content += studentForm(ctx, vals, false);
     else if (record) {
       content += savedPlan(record, ctx.documents);
-      if (student && state === 'submitted') content += '<p class="cp-hint">La tutoria ja té aquesta versió. Pots continuar practicant mentre esperes el retorn.</p>';
       if (student && state === 'rehearsed') content += '<details class="cdf-revise"' + (Object.keys(ctx.draft || {}).length ? ' open' : '') +
         '><summary>Prepara una nova versió</summary>' + studentForm(ctx, vals, true) + '</details>';
-      if (teacher && state === 'submitted') content += ctx.canEvaluate === true ? teacherForm(ctx) : '<p class="cp-hint">Tens permís de seguiment. La revisió correspon a un docent amb permís d’avaluació.</p>';
-      else if (teacher && (state === 'draft' || state === 'changes_requested')) content += '<p class="cp-hint">Podràs revisar la versió quan l’estudiant te l’enviï.</p>';
-    } else content += '<p>Encara no has rebut cap assaig. Veuràs la versió que l’estudiant enviï a tutoria.</p>';
+      if (teacher && state === 'submitted' && ctx.canEvaluate === true) content += teacherForm(ctx);
+    }
     return content + (student || record ? timer(vals, workId) : '') + rubric(ctx.work.kind) + '</section>';
   }
 
   if (typeof document !== 'undefined') {
     document.addEventListener('click', event => {
+      const jump = event.target.closest?.('#cp-defense [data-cdf-jump]');
+      if (jump) {
+        const target = document.getElementById(jump.dataset.cdfJump);
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:'start',behavior:'auto'});
+        return;
+      }
       const btn = event.target.closest?.('#cp-defense [data-cdf-time]');
       if (!btn || btn.disabled) return;
       const limits = syncTimer();
       if (!limits) return;
       const action = btn.dataset.cdfTime;
-      if (action === 'focus') {
-        const heading = document.getElementById('cdf-timer-title');
-        heading?.focus(); heading?.scrollIntoView({block:'start',behavior:'auto'}); return;
-      }
       if (action === 'toggle') { if (clock.read(limits).running) clock.pause(); else clock.start(limits); }
       else if (action === 'reset') clock.reset();
       else clock.choose(action);
