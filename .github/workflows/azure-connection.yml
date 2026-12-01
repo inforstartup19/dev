@@ -3,9 +3,6 @@ name: Verify Azure connection
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
   verify:
     if: github.ref == 'refs/heads/main'
@@ -18,26 +15,40 @@ jobs:
       AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
       AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-    steps:
-      - name: Check required configuration
+      EXPECTED_DEV_SUBSCRIPTION: f9ebcd89-c739-46fd-8c00-b9739c9f7ea5
+    defaults:
+      run:
         shell: bash
+    steps:
+      - name: Check DEV configuration
         run: |
+          set -euo pipefail
           for key in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID; do
-            if [ -z "${!key}" ]; then
-              echo "::error::Configure $key in the GitHub dev environment."
+            if [[ -z "${!key:-}" ]]; then
+              echo "::error::Set $key in the GitHub dev environment."
               exit 1
             fi
           done
+          if [[ "${AZURE_SUBSCRIPTION_ID,,}" != "$EXPECTED_DEV_SUBSCRIPTION" ]]; then
+            echo "::error::AZURE_SUBSCRIPTION_ID must point to the new IncForStartUp DEV subscription."
+            exit 1
+          fi
+
       - name: Sign in using GitHub OIDC
-        uses: azure/login@v2
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
       - name: Verify subscription and resource access
-        shell: bash
         run: |
           set -euo pipefail
-          actual_subscription=$(az account show --query id -o tsv)
-          test "$actual_subscription" = "$AZURE_SUBSCRIPTION_ID"
-          az group show --name rg-incforstartup-dev --query '{name:name,location:location}' -o json
+          subscription=$(az account show --query id --output tsv)
+          tenant=$(az account show --query tenantId --output tsv)
+          if [[ "${subscription,,}" != "$EXPECTED_DEV_SUBSCRIPTION" || "${tenant,,}" != "${AZURE_TENANT_ID,,}" ]]; then
+            echo "::error::The Azure session does not match the IncForStartUp DEV subscription and configured tenant."
+            exit 1
+          fi
+          az group show --subscription "$EXPECTED_DEV_SUBSCRIPTION" --name rg-incforstartup-dev \
+            --query '{resourceGroup:name,location:location,id:id}' --output json
