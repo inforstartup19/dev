@@ -9,11 +9,13 @@
  let feedback=null;
  // A rehearsal is scoped to the authorized project and to this account's in-memory session.
  let defense=null;
- let homeNeedsRefresh=false,homeRequest=null,workspaceDeferred=false;
+ let homeNeedsRefresh=false,homeRequest=null,workspaceDeferred=false,homeProjectError='';
  // The directory is scoped to the current visit and never cached across accounts.
  let universityView=null,canEvaluate=false;
  let dropView = null;
  const dropRoute = () => location.hash === '#campus-lliuraments';
+ const homeRoute = () => location.hash === '#campus' || location.hash === '#inici';
+ const deliverySurface = () => dropRoute() || homeRoute();
  function leaveDropbox(){
   if (!dropView) return;
   const view = dropView;
@@ -21,21 +23,33 @@
   view.dispose();
   homeNeedsRefresh = true;
  }
+ function deliveryContent(){
+  if(!globalThis.CampusDropbox)return '<p role="alert">No hem pogut obrir els lliuraments. Recarrega el Campus.</p>';
+  if(!dropView)return '<p role="status">Carregant els lliuraments…</p>';
+  return homeRoute()?dropView.home():dropView.html();
+ }
  function mountDropbox(){
-  const container = document.getElementById('cp-deliveries');
-  if (!container || !globalThis.CampusDropbox || !academicMember()) return;
-  if (!dropView) {
-   const view = CampusDropbox.create({role:member.role,identity:account.id,api,
-    onChange:()=>{if(dropView===view && dropRoute())redraw();}});
-   dropView = view;
+  const container=document.getElementById('cp-deliveries');
+  if(!container||!globalThis.CampusDropbox||!academicMember())return;
+  if(!dropView){
+   const view=CampusDropbox.create({role:member.role,identity:account.id,api,
+    onChange:()=>{
+     if(dropView!==view||!deliverySurface())return;
+     const panel=document.getElementById('cp-deliveries');
+     if(panel){panel.innerHTML=deliveryContent();view.bind(panel);}
+    },
+    onDelivered:()=>{
+     if(dropView!==view)return;
+     homeNeedsRefresh=true;
+     if(homeRoute())void refreshHome();
+    }
+   });
+   dropView=view;
    view.start();
   }
-  dropView?.bind(document.getElementById('cp-deliveries'));
+  dropView.bind(container);
  }
- function dropPanel(){
-  if (!globalThis.CampusDropbox) return '<p role="alert">No hem pogut obrir els lliuraments. Recarrega el Campus.</p>';
-  return '<div id="cp-deliveries">'+(dropView?.html() || '<p role="status">Carregant els lliuraments…</p>')+'</div>';
- }
+ function dropPanel(){return '<div id="cp-deliveries">'+deliveryContent()+'</div>';}
  const academicMember=()=>['student','teacher'].includes(member?.role);
  const universityPage=()=>isPilot()&&Boolean(member?.institution?.id)&&(location.hash==='#campus-universitat'||member.role==='manager');
  const inUniversity=view=>view===universityView&&view.generation===loadGeneration&&universityPage();
@@ -234,7 +248,7 @@
  let editorScope='campus';const editorCache=new Map();
  const selected=()=>location.hash.startsWith('#campus-treball/')?location.hash.split('/')[1]:null;
  const isPilot=()=>['#campus','#inici','#campus-biblioteca','#campus-universitat','#campus-lliuraments'].includes(location.hash)||location.hash.startsWith('#campus-treball/');
- function reset(){leaveDropbox();workspaceDeferred=false;universityView=null;canEvaluate=false;homeNeedsRefresh=false;homeRequest=null;clearProjectRoutes();leaveDefense();pendingDefenses.clear();feedback=null;orientations.clear();loadGeneration++;api=null;member=null;account=null;booted=false;booting=false;busy=false;projects=[];feed=[];work=null;tasks=[];historyRows=[];projectRows=[];proposals=[];loaded='';loadingWork='';editor=null;draft=null;newProject=false;newTask=false;newExcerpt=false;notice='';error='';documents=[];pendingFile=null;fileId=null;editorCache.clear();editorScope='campus';documentReviews=[];reviewError='';aiAvailability=null;aiStatusError='';aiDraft=null;uploadProgress=null;analysisDrafts.clear();}
+ function reset(){leaveDropbox();homeProjectError='';workspaceDeferred=false;universityView=null;canEvaluate=false;homeNeedsRefresh=false;homeRequest=null;clearProjectRoutes();leaveDefense();pendingDefenses.clear();feedback=null;orientations.clear();loadGeneration++;api=null;member=null;account=null;booted=false;booting=false;busy=false;projects=[];feed=[];work=null;tasks=[];historyRows=[];projectRows=[];proposals=[];loaded='';loadingWork='';editor=null;draft=null;newProject=false;newTask=false;newExcerpt=false;notice='';error='';documents=[];pendingFile=null;fileId=null;editorCache.clear();editorScope='campus';documentReviews=[];reviewError='';aiAvailability=null;aiStatusError='';aiDraft=null;uploadProgress=null;analysisDrafts.clear();}
  document.addEventListener('quelcom-account-change',reset);
  function redraw(){if(isPilot())render();}
  async function boot(){if(booting||booted)return;booting=true;const generation=loadGeneration;try{
@@ -242,20 +256,30 @@
   const service=CampusPilotAPI.create({config:QuelcomAuthConfig,token:()=>auth.accessToken(),storage:auth.storageClient(),userId:user.id});
   const membership=await service.enroll();if(generation!==loadGeneration)return;
   api=service;account=user;member=membership;
-  workspaceDeferred=academicMember()&&dropRoute();
+  workspaceDeferred=academicMember()&&deliverySurface();
+  if(workspaceDeferred)homeNeedsRefresh=true;
   if(academicMember()&&!workspaceDeferred){const [p,f]=await Promise.all([api.projects(),api.library()]);if(generation!==loadGeneration)return;projects=p;feed=f;registerProjects();}
   booted=true;if(academicMember()&&!workspaceDeferred)refreshAI();
  }catch(err){if(generation===loadGeneration){error=err.message;booted=true;}}finally{if(generation===loadGeneration){booting=false;redraw();}}}
  function clearProjectRoutes(){for(const key of Object.keys(routes))if(key.startsWith('campus-treball/'))delete routes[key];}
  function registerProjects(){clearProjectRoutes();for(const p of projects)routes['campus-treball/'+p.id]=[p.title,page];}
  async function refreshHome(){
-  if(!homeNeedsRefresh||homeRequest||!academicMember()||selected()||universityPage()||dropRoute())return;
-  const request={service:api,generation:loadGeneration};homeRequest=request;homeNeedsRefresh=false;
+  if(!homeNeedsRefresh||homeRequest||!academicMember()||!homeRoute())return;
+  const request={service:api,generation:loadGeneration};
+  homeRequest=request;homeNeedsRefresh=false;homeProjectError='';
   try{
    const rows=await request.service.projects();
-   if(homeRequest===request&&request.generation===loadGeneration){projects=rows;registerProjects();}
-  }catch(err){if(homeRequest===request){projects=[];error=err.message;}}
-  finally{if(homeRequest===request){homeRequest=null;redraw();}}
+   if(homeRequest===request&&request.generation===loadGeneration&&api===request.service){projects=rows;registerProjects();}
+  }catch(err){
+   if(homeRequest===request&&api===request.service){projects=[];homeProjectError='No hem pogut carregar els treballs. Torna-ho a provar.';}
+  }finally{
+   if(homeRequest===request){
+    homeRequest=null;
+    const list=homeRoute()&&document.getElementById('cp-home-projects');
+    if(list)list.innerHTML=homeProjectList();
+    if(homeNeedsRefresh)void refreshHome();
+   }
+  }
  }
  async function loadWork(id,force=false){if(loadingWork===id||(!force&&loaded===id))return;loadingWork=id;const generation=loadGeneration;try{
   CampusPilotAPI.uuid(id);const [p,t,h,ph,l,d,reviews,evaluator]=await Promise.all([api.project(id),api.tasks(id),api.history(id),api.projectHistory(id),api.proposals(id),api.documents(id),api.documentReviews(id).then(rows=>({rows})).catch(err=>({error:err.message})),member.role==='teacher'?api.canEvaluate(id).catch(()=>false):false]);
@@ -266,7 +290,7 @@
  const fieldLabel=(label,required)=>`<span>${label}${required?' '+requiredMark:''}</span>`;
  const input=(key,label,values,max=180,type='text',required=false)=>`<label>${fieldLabel(label,required)}<input type="${type}" name="${key}" maxlength="${max}" ${required?'required':''} value="${e(values[key])}"></label>`;
  const area=(key,label,values,max=6000,required=false)=>`<label>${fieldLabel(label,required)}<textarea name="${key}" maxlength="${max}" rows="4" ${required?'required':''}>${e(values[key])}</textarea></label>`;
- function frame(content){return `<div id="cp-root" class="cp-shell"><nav class="cp-nav" aria-label="Campus"><a href="#campus" class="cp-brand">quelcom <span>CAMPUS</span></a><div>${member?.role==='manager'?'':'<a href="#campus">Els treballs</a><a href="#campus-lliuraments">Lliuraments</a><a href="#campus-biblioteca">Biblioteca del pilot</a>'}${member?.institution?.id?`<a href="#campus-universitat">${e(member.institution.name)}</a>`:''}<a href="#login">El meu compte</a></div></nav><div class="cp-meta"><span>PILOT REAL · TFG / TFM / TR</span><span>${member?e(({teacher:'Docent assignat',student:'Estudiant',manager:'Gestor d’universitat'})[member.role]||'Participant'):'Accés per invitació'}</span></div>${error?`<p class="cp-alert" role="alert">${e(error)}</p>`:''}${notice?`<p class="cp-success" role="status">${e(notice)}</p>`:''}${content}<footer class="cp-footer">${member?'Treball privat a Quelcom. Només l’autoria i els docents assignats el poden consultar.':'Identifica’t amb el correu autoritzat al pilot.'} Les fitxes de biblioteca es comparteixen separadament i no s’utilitzen automàticament per entrenar IA.</footer></div>`;}
+ function frame(content){return `<div id="cp-root" class="cp-shell"><nav class="cp-nav" aria-label="Campus"><a href="#campus" class="cp-brand">quelcom <span>CAMPUS</span></a><div>${member?.role==='manager'?'':'<a href="#campus">El meu Campus</a><a href="#campus-lliuraments">Lliuraments</a><a href="#campus-biblioteca">Biblioteca del pilot</a>'}${member?.institution?.id?`<a href="#campus-universitat">${e(member.institution.name)}</a>`:''}<a href="#login">El meu compte</a></div></nav><div class="cp-meta"><span>PILOT REAL · TFG / TFM / TR</span><span>${member?e(({teacher:'Docent assignat',student:'Estudiant',manager:'Gestor d’universitat'})[member.role]||'Participant'):'Accés per invitació'}</span></div>${error?`<p class="cp-alert" role="alert">${e(error)}</p>`:''}${notice?`<p class="cp-success" role="status">${e(notice)}</p>`:''}${content}<footer class="cp-footer">${member?'Treball privat a Quelcom. Només l’autoria i els docents assignats el poden consultar.':'Identifica’t amb el correu autoritzat al pilot.'} Les fitxes de biblioteca es comparteixen separadament i no s’utilitzen automàticament per entrenar IA.</footer></div>`;}
  function orientationState(key,kind,project){
   if(!orientations.has(key)){
    orientations.set(key,{flow:guidance.start(kind,project?.orientation_route,firstTaskTitle(project)),
@@ -362,7 +386,26 @@
   }
  });
  function projectForm(){const v=draft?.form==='project'?draft.values:newProject?{university:member.university,kind:'TFG'}:work||{};return `<form id="cp-project" class="cp-form"><h2>${newProject?'Comença el teu treball':'La fitxa del treball'}</h2>${newProject?`<input type="hidden" name="kind" value="${e(orientations.get('new').flow.kind)}">`:''}${input('title','Títol o idea',v,180,'text',true)}<div class="cp-grid">${input('university','Universitat o centre educatiu',v)}${input('degree','Titulació o curs',v)}</div>${area('objective','Què vols investigar o resoldre?',v)}${area('methodology','Com ho treballaràs?',v)}${area('next_step','Quin és el proper pas?',v,3000)}<div class="cp-actions"><button class="cp-primary" ${busy?'disabled':''}>${busy?'Desant…':'Desa a Quelcom'}</button><button type="button" data-cp="cancel">Cancel·la</button><button type="button" data-cp="export">Exporta el text pendent</button></div><p>Només el títol és obligatori. Pots completar la resta més endavant.</p></form>`;}
- function home(){return `<header class="cp-hero"><span>EL TEU ESPAI DE TREBALL</span><h1>${member.role==='teacher'?'Acompanya el següent pas':'El teu treball, al teu ritme'}</h1><p>${member.role==='teacher'?'Prepara un espai de lliurament per als teus estudiants o obre un treball per revisar-lo.':'Si el docent t’ha assignat un lliurament, obre’l i adjunta-hi el fitxer. També pots començar un treball propi.'}</p></header><div class="cp-actions"><a class="cp-drop-action" href="#campus-lliuraments">${member.role==='teacher'?'Gestiona els lliuraments':'Obre els meus lliuraments'}</a>${member.role==='student'?'<button data-cp="new-project">Nou TFG, TFM o TR</button>':''}<button data-cp="reload">Actualitza</button></div>${newProject?creationPanel():''}<div class="cp-projects">${projects.map(p=>`<a class="cp-card" href="#campus-treball/${e(p.id)}"><span>${e(p.kind)} · PRIVAT</span><h2>${e(p.title)}</h2><p>${e(p.university||'Centre pendent')}</p><small>${e(p.next_step||'Defineix el teu proper pas')}</small><p class="cp-date">Desat ${e(new Date(p.updated_at).toLocaleString('ca'))}</p></a>`).join('')||`<section class="cp-empty"><h2>${member.role==='teacher'?'Encara no tens treballs assignats':'Aquí comença el teu treball'}</h2><p>${member.role==='teacher'?'Quan es confirmi l’assignació, veuràs la fitxa, les tasques i l’historial.':'Els treballs que lliuris o creïs apareixeran aquí.'}</p></section>`}</div>`;}
+ function homeProjectList(){
+  if(homeProjectError)return '<p class="cp-alert" role="alert">'+e(homeProjectError)+'</p>';
+  if(!projects.length){
+   if(homeNeedsRefresh||homeRequest)return '<p role="status">Carregant els treballs…</p>';
+   return '<p class="cp-work-empty">'+(member.role==='teacher'?'Encara no tens treballs assignats.':'Els treballs que lliuris o creïs apareixeran aquí.')+'</p>';
+  }
+  return '<div class="cp-projects">'+projects.map(p=>{
+   const date=p.updated_at?new Date(p.updated_at):null;
+   return `<a class="cp-card" href="#campus-treball/${e(p.id)}"><span>${e(p.kind)} · PRIVAT</span><h3>${e(p.title)}</h3>
+    ${p.university?`<p>${e(p.university)}</p>`:''}${p.next_step?`<small>${e(p.next_step)}</small>`:''}
+    ${date&&Number.isFinite(date.getTime())?`<p class="cp-date">Desat ${e(date.toLocaleString('ca'))}</p>`:''}</a>`;
+  }).join('')+'</div>';
+ }
+ function home(){
+  const student=member.role==='student';
+  return dropPanel()+`<section class="cp-home-works" aria-labelledby="cp-works-title">
+   <div class="cp-works-heading"><h2 id="cp-works-title">${student?'Els meus treballs':'Treballs assignats'}</h2>
+   <div class="cp-actions">${student?'<button data-cp="new-project">Nou TFG, TFM o TR</button>':''}<button data-cp="refresh-projects">Actualitza els treballs</button></div></div>
+   ${newProject?creationPanel():''}<div id="cp-home-projects">${homeProjectList()}</div></section>`;
+ }
  function taskForm(){const existing=tasks.find(t=>t.id===editor)||{};const v=draft?.form==='task'?draft.values:existing;return `<form id="cp-task" class="cp-form"><h2>${newTask?'Nova tasca o fita':'Edita la tasca'}</h2>${input('title','Què cal fer?',v,180,'text',true)}${area('why','Objectiu de la tasca',v,3000)}${area('how','Com la faràs?',v,3000)}${area('deliverable','Resultat o evidència que presentaràs',v,3000)}${area('criteria','Criteris per revisar-la',v,3000)}${area('blocker','Errors, dubtes o bloquejos',v,3000)}<div class="cp-grid">${input('owner_label','Responsable acordat',v)}${input('due','Data orientativa',v,30,'date')}</div><div class="cp-actions"><button class="cp-primary" ${busy?'disabled':''}>Desa a Quelcom</button><button type="button" data-cp="cancel">Cancel·la</button><button type="button" data-cp="export">Exporta el text pendent</button></div></form>`;}
  function excerptForm(){const v=draft?.form==='excerpt'?draft.values:{};return `<form id="cp-excerpt" class="cp-form"><h2>Prepara un aprenentatge per compartir</h2><p>Es compartirà només aquest extracte amb els participants del pilot, després de la revisió docent. No s’hi adjunta el treball privat, ni dades personals, ni documents.</p>${input('title','Títol de l’aprenentatge',v,180,'text',true)}${area('summary','Context i resultat, sense dades personals',v,3000,true)}${area('learning','Què pot aprofitar una altra persona?',v,3000,true)}<label class="cp-consent"><input type="checkbox" name="consent" required ${v.consent?'checked':''}> <span>Autoritzo compartir aquest extracte amb el pilot i confirmo que tinc dret a compartir-ne el contingut. ${requiredMark}</span></label><div class="cp-actions"><button class="cp-primary" ${busy?'disabled':''}>Envia a revisió docent</button><button type="button" data-cp="cancel">Cancel·la</button></div></form>`;}
  async function refreshAI(){const generation=loadGeneration,service=api;if(!service)return;try{const state=await service.aiAvailability();if(generation!==loadGeneration)return;aiAvailability=state;aiStatusError='';}catch(err){if(generation!==loadGeneration)return;aiAvailability=null;aiStatusError=err.message;}redraw();}
@@ -493,6 +536,7 @@
    },'Document privat descarregat.');return;
   }
   if(b.dataset.cp==='export'){const blob=new Blob([JSON.stringify(draft||{},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='quelcom-text-pendent.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+  if(b.dataset.cp==='refresh-projects'&&homeRoute()&&academicMember()){homeNeedsRefresh=true;void refreshHome();return;}
   if(b.dataset.cp==='reload'){if(!discard())return;closeEditors();error='';notice='';if(member){mutate(async()=>{const current=await api.enroll();if(!current){reset();boot();return;}if(selected()){const id=selected();await loadWork(id,true);const state=orientations.get(id);if(state&&work?.id===id){state.revision=work.revision;}}else{projects=await api.projects();feed=await api.library();registerProjects();}},'Dades actualitzades.');}else{booted=false;boot();}return;}
   if(['new-project','edit-project','new-task','new-excerpt','cancel'].includes(b.dataset.cp)||b.dataset.cpEdit){if(!discard())return;closeEditors();if(b.dataset.cp==='new-project'){orientations.delete('new');newProject=true;}if(b.dataset.cp==='cancel'&&!selected())orientations.delete('new');if(b.dataset.cp==='edit-project')editor='project';if(b.dataset.cp==='new-task')newTask=true;if(b.dataset.cp==='new-excerpt')newExcerpt=true;if(b.dataset.cpEdit)editor=b.dataset.cpEdit;error='';notice='';redraw();return;}
   if(b.dataset.cpMove){
@@ -516,9 +560,9 @@
   let key=location.hash.slice(1);
   // This release exposes only Campus to the pilot, including manually entered old URLs.
   if(key&&!['entrada','login','espai','campus','inici','campus-biblioteca','campus-universitat','campus-lliuraments'].includes(key)&&!/^campus-treball\/[0-9a-f-]{36}$/i.test(key)){history.replaceState(null,'','#campus');key='campus';}
-  if(!dropRoute()){
+  if(!deliverySurface()){
    leaveDropbox();
-   // A direct delivery link loads only enrollment and the private inbox.
+   // Delivery surfaces fetch the inbox independently of project and library data.
    // Resume normal Campus startup on the first visit to the other academic views.
    if(workspaceDeferred&&isPilot()&&!universityPage()){workspaceDeferred=false;homeNeedsRefresh=false;booted=false;}
   }
@@ -530,14 +574,17 @@
   previous();document.body.classList.toggle('cp-active',isPilot());
   if(defense)globalThis.CampusDefense?.syncTimer();
   if(['login','espai'].includes(key))document.querySelectorAll('.qu-space-switch').forEach(x=>x.remove());
-  if(isPilot()){document.querySelectorAll('.qu-space-switch,.dimension-guide').forEach(x=>x.remove());if(document.getElementById('cp-root')){boot();if(booted&&universityPage()){if(!universityView)readUniversity();}else if(academicMember()&&dropRoute()){mountDropbox();}else if(academicMember()){if(selected()&&loaded!==selected())loadWork(selected());else refreshHome();}}}
+  if(isPilot()){document.querySelectorAll('.qu-space-switch,.dimension-guide').forEach(x=>x.remove());if(document.getElementById('cp-root')){boot();if(booted&&universityPage()){if(!universityView)readUniversity();}else if(booted&&academicMember()&&deliverySurface()){mountDropbox();if(homeRoute())void refreshHome();}else if(academicMember()&&selected()&&loaded!==selected()){loadWork(selected());}}}
  };
  // Visibility rechecks authorization without overwriting an unsaved form.
  document.addEventListener('visibilitychange',async()=>{if(document.hidden||!api||!member||busy)return;try{const service=api,generation=loadGeneration,current=await service.enroll();
    if(generation!==loadGeneration||api!==service)return;
    if(!current||current.role!==member.role||current.institution?.id!==member.institution?.id||current.institution?.can_manage!==member.institution?.can_manage){reset();redraw();return;}
    if(universityPage())await readUniversity();
-   else if(dropRoute())await dropView?.refresh?.();
+   else if(deliverySurface()){
+    await dropView?.refresh?.();
+    if(generation===loadGeneration&&api===service&&homeRoute()){homeNeedsRefresh=true;await refreshHome();}
+   }
    else if(academicMember()&&member.role==='teacher'){
     if(selected())await loadWork(selected(),true);
     else{homeNeedsRefresh=true;await refreshHome();}

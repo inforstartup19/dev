@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {create,render,createPayload} = require('../public/campus-dropbox.js');
+const {create,render,renderHome,createPayload} = require('../public/campus-dropbox.js');
 const future = new Date(Date.now()+86400000).toISOString();
 const past = new Date(Date.now()-86400000).toISOString();
 const baseRecipient = () => ({id:'s',label:'Estudiant de mostra',project_id:'p',files:[],pending:[]});
@@ -72,4 +72,71 @@ test('teacher form survives redraw and refresh; required markers and audience ar
  await view.refresh();assert.match(view.html(),/Memòria &lt;final&gt;/);assert.match(view.html(),/required-mark/);
  assert.match(view.html(),/Admet annexos i noves versions/);
  controls.click('cancel');assert.doesNotMatch(view.html(),/<form/);
+});
+
+const received = (name, submitted_at=past) => ({storage_name:'p/11111111-1111-1111-1111-111111111111--'+name,submitted_at});
+const withFiles = (...files) => ({...baseRecipient(),files});
+
+test('student home prioritizes confirmation, the next open deadline, then future opening', () => {
+  const prior = space({id:'c',title:'Treball ja lliurat',recipients:[withFiles(received('informe.pdf'))]});
+  const scheduled = space({id:'s',title:'Presentació programada',opens_at:future,due_at:'2100-01-02T18:00:00Z'});
+  const later = space({id:'later',title:'Lliurament següent',due_at:'2100-01-02T15:00:00Z'});
+  const current = space();
+  const recent = space({id:'r',title:'Pendent de confirmar',due_at:past,
+    recipients:[{...baseRecipient(),pending:[{storage_name:'p/pendent.pdf'}]}]});
+  let ui=renderHome(as('student',[prior,scheduled,later,current,recent]));
+  assert.match(ui,/Confirma el lliurament/);assert.doesNotMatch(ui,/Veure el justificant|type="file"/);
+  ui=renderHome(as('student',[prior,scheduled,later,current]));
+  assert.match(ui,/<h1>Memòria final<\/h1>/);assert.match(ui,/type="file"/);assert.match(ui,/Data límit/);
+  assert.doesNotMatch(ui,/Presentació programada|Treball ja lliurat/);
+  ui=renderHome(as('student',[prior,scheduled]));
+  assert.match(ui,/Lliurament programat/);assert.doesNotMatch(ui,/type="file"/);
+});
+
+test('a confirmed upload stays in the same home card while the next assignment awaits', async () => {
+  const events=[];
+  const data={spaces:[space(),space({id:'later',title:'Segon lliurament',due_at:'2100-01-02T15:00:00Z'})],students:[]};
+  const view=create({role:'student',onDelivered(){events.push('confirmed');},
+    api:{dropboxes:async()=>{events.push('read');return data;}, uploadDropbox:async()=>received('memòria.pdf')}});
+  await view.start();const controls=bind(view);controls.choose({name:'memòria.pdf'});await flush();
+  assert.deepEqual(events,['read','confirmed','read']);
+  let ui=view.home();
+  assert.match(ui,/Lliurament rebut/);assert.match(ui,/<strong>memòria.pdf<\/strong>/);
+  assert.match(ui,/<summary data-cd-receipt="w">Veure el justificant<\/summary>/);
+  assert.doesNotMatch(ui,/11111111|type="file"|Segon lliurament/);
+  assert.match(view.html(),/Justificant de lliurament/);
+  controls.click('next');ui=view.home();assert.match(ui,/Segon lliurament/);assert.match(ui,/type="file"/);
+});
+
+test('a recovered receipt remains available if a subsequent list request fails', async () => {
+  let reads=0, callbacks=0;
+  const r={...baseRecipient(),pending:[{storage_name:'p/recuperat.pdf'}]};
+  const data={spaces:[space({recipients:[r],due_at:past})],students:[]};
+  const view=create({role:'student',onDelivered(){callbacks++;},
+    api:{dropboxes:async()=>{if(++reads>1)throw Error('Connexió interrompuda');return data;},
+      confirmDropbox:async()=>({storage_name:'p/recuperat.pdf',submitted_at:past})}});
+  await view.start();assert.equal(callbacks,0);
+  bind(view).click('confirm',{cdBox:'w',cdFile:'p/recuperat.pdf'});await flush();
+  assert.equal(callbacks,1);assert.equal(reads,2);assert.match(view.home(),/Lliurament rebut/);
+  assert.match(view.home(),/recuperat.pdf/);assert.match(view.home(),/Veure el justificant/);
+  assert.doesNotMatch(view.home(),/Confirma el lliurament/);
+});
+
+test('teacher home groups real receipts by subject and deadline and excludes unconfirmed files', () => {
+  const r=withFiles(received('memòria.pdf'),received('annex.pdf'));
+  r.pending=[{storage_name:'p/nom-privat.pdf'}];
+  const box=(id,subject,due_at) => space({id,title:'Convocatòria '+id,subject,due_at,recipients:[r]});
+  const near=box('A','Enginyeria',future), later=box('B','Disseny','2100-01-02T18:00:00Z');
+  const closed=box('C','Enginyeria',past), pending=space({id:'D',title:'Sense recepcions'});
+  const ui=renderHome(as('teacher',[later,closed,pending,near]));
+  assert.match(ui,/6 documents rebuts/);assert.equal(ui.match(/<h2>Enginyeria<\/h2>/g).length,1);
+  assert.ok(ui.indexOf('Convocatòria A') < ui.indexOf('Convocatòria C'));
+  assert.ok(ui.indexOf('<h2>Enginyeria') < ui.indexOf('<h2>Disseny'));
+  assert.match(ui,/Descarrega memòria.pdf/);assert.doesNotMatch(ui,/nom-privat|Sense recepcions|type="file"/);
+  assert.match(renderHome(as('teacher',[pending])),/Encara no has rebut cap document/);
+  assert.match(renderHome(as('teacher',[])),/Encara no has publicat cap espai/);
+  assert.match(renderHome(as('teacher',[],{data:{spaces:[],students:[]}})),/Encara no tens estudiants assignats/);
+  assert.match(renderHome(as('student',[])),/Encara no tens cap lliurament assignat/);
+  assert.match(renderHome({role:'student',data:null,error:'Error'}),/Torna a carregar/);
+  assert.equal(renderHome(as('manager',[near])),'');
 });
