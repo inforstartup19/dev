@@ -44,7 +44,11 @@ Un administrador del repositori ha de crear l’entorn GitHub `dev` a Settings �
 
 - `AZURE_CLIENT_ID`
 - `AZURE_TENANT_ID`
-- `AZURE_SUBSCRIPTION_ID`
+- `AZURE_SUBSCRIPTION_ID` (subscripció DEV `f9ebcd89-c739-46fd-8c00-b9739c9f7ea5`)
+- `TF_STATE_RESOURCE_GROUP` i `TF_STATE_STORAGE_ACCOUNT`: backend d’estat creat amb `infra/terraform/bootstrap` a la subscripció DEV
+- `DEV_KEY_VAULT_NAME`: nom del Key Vault de l’entorn dev
+
+Els workflows de Terraform comproven que la subscripció sigui la DEV abans d’autenticar-se. Aquest valor només es defineix a `.github/workflows/terraform-dev-run.yml` i `azure-connection.yml`.
 
 Utilitza Environment variables, no secrets. Si el pla GitHub ho permet, configura també revisors per a futures operacions d’apply. L’entorn és part del subjecte OIDC: una acció sense `environment: dev` no coincideix amb la credencial federada. Qualsevol futur workflow que utilitzi aquest entorn podrà demanar la identitat, de manera que la restricció de branques i el control de canvis als workflows són necessaris.
 

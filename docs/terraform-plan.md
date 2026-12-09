@@ -8,7 +8,7 @@ GitHub → Actions → Terraform plan dev → Run workflow → branca `main`.
 
 El workflow comprova les tres variables Azure de l’entorn, inicia sessió amb OIDC, inicialitza el backend `tfstate-dev/dev/terraform.tfstate`, valida Terraform i calcula el pla complet de desenvolupament a `francecentral`.
 
-El Key Vault previst és `kv-incfs-e299e7e6628f`, el mateix del fitxer local utilitzat a Cloud Shell. Els noms del backend són els ja desplegats. El workflow no necessita afegir variables GitHub ni secrets nous.
+Plan i apply comparteixen la definició `.github/workflows/terraform-dev-run.yml`. El nom del Key Vault i el backend d’estat es llegeixen de les variables de l’entorn `dev` (`DEV_KEY_VAULT_NAME`, `TF_STATE_RESOURCE_GROUP`, `TF_STATE_STORAGE_ACCOUNT`); no s’escriuen al codi. El workflow s’atura si falta alguna variable o si la subscripció no és la DEV.
 
 ## Resultat
 
