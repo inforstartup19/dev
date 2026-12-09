@@ -170,3 +170,20 @@ def test_production_requires_explicit_delegated_token_policy():
                 oidc_audience="campus-api",
                 oidc_jwks_url="https://identity.example/jwks",
             )
+
+
+@pytest.mark.parametrize("value", ["prod", "Production", "staging", ""])
+def test_unknown_environment_names_fail_closed(value):
+    with pytest.raises(ValueError):
+        Settings(environment=value)
+
+
+def test_deployed_api_requires_an_explicit_environment(monkeypatch):
+    for name in ("APP_ENV", "CONTAINER_APP_NAME", "WEBSITE_SITE_NAME"):
+        monkeypatch.delenv(name, raising=False)
+    assert Settings.from_env().environment == "development"
+    monkeypatch.setenv("CONTAINER_APP_NAME", "ca-campus-api")
+    with pytest.raises(ValueError, match="APP_ENV"):
+        Settings.from_env()
+    monkeypatch.setenv("APP_ENV", "test")
+    assert Settings.from_env().environment == "test"

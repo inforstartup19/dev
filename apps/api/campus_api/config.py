@@ -5,6 +5,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 from uuid import UUID
 
+ENVIRONMENTS = ("development", "test", "production")
+# Variables that Azure Container Apps and App Service always set inside a deployed app.
+CLOUD_MARKERS = ("CONTAINER_APP_NAME", "WEBSITE_SITE_NAME")
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -23,6 +27,9 @@ class Settings:
     blob_reader_client_id: str = ""
 
     def __post_init__(self):
+        if self.environment not in ENVIRONMENTS:
+            # Fail closed: a typo such as "prod" must not silently skip production checks.
+            raise ValueError(f"APP_ENV must be one of: {', '.join(ENVIRONMENTS)}.")
         if self.oidc_private_auth_context and not re.fullmatch(
             r"c[1-9][0-9]?", self.oidc_private_auth_context
         ):
@@ -79,9 +86,16 @@ class Settings:
 
     @classmethod
     def from_env(cls):
+        environment = os.getenv("APP_ENV", "").strip()
+        if not environment:
+            if any(os.getenv(marker) for marker in CLOUD_MARKERS):
+                # A deployed API without APP_ENV would start without MFA, OIDC policy or
+                # PostgreSQL requirements. Refuse to start instead of assuming development.
+                raise ValueError("Set APP_ENV explicitly when running in Azure.")
+            environment = "development"
         return cls(
             database_url=os.getenv("DATABASE_URL", "sqlite:///.data/campus.db"),
-            environment=os.getenv("APP_ENV", "development"),
+            environment=environment,
             documents_enabled=os.getenv("DOCUMENTS_ENABLED", "false") == "true",
             blob_account_url=os.getenv("BLOB_ACCOUNT_URL", ""),
             blob_upload_client_id=os.getenv("BLOB_UPLOAD_CLIENT_ID", ""),
