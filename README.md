@@ -28,9 +28,8 @@
 | [`docs/`](docs/) | Arquitectura, decisions, seguretat, producte, referències i full de ruta |
 | [`scripts/`](scripts/) | Automatitzacions, controls locals i comprovacions del repositori |
 | [`.github/workflows/`](.github/workflows/) | GitHub Actions: CI, API, web, flux connectat i validacions Terraform |
-| `src/` i `tests/` | Directoris reservats de la plantilla inicial; les proves vigents són a `apps/api/tests/`, `apps/web/tests/` i als mòduls corresponents |
 
-La distribució de carpetes reflecteix el codi actual. No es presenta `src/` com una tecnologia pendent: les tecnologies del portal i de l'API ja estan definides.
+La distribució de carpetes reflecteix el codi actual. Les proves són a `apps/api/tests/`, `apps/web/tests/` i als tests de cada mòdul Terraform.
 
 ## 🚀 Com començar
 
@@ -48,10 +47,16 @@ Per desenvolupar l'API i la web, consulta les instruccions específiques: [API F
 
 ## 🔀 Flux de treball i branques
 
-- **`main`** és la branca predeterminada i la portada general del repositori.
-- **`dev`** és la branca d'integració del desenvolupament actiu.
-- Cada funcionalitat es treballa en una branca específica i entra per PR amb proves i revisió. Les PR apilades han de mantenir l'ordre de dependències.
-- El conjunt actual segueix **#17 → #47 → #48**. Les tres PR **no** s'han fusionat a `dev`; abans cal revisar l'estat real de les migracions Alembic i els criteris de seguretat.
+El repositori treballa amb **dues branques permanents**:
+
+| Branca | Contingut | Com hi entren els canvis |
+| --- | --- | --- |
+| **`dev`** | Integració del producte (`apps/web`, `apps/api`, migracions, `sites/`) | PR des de `feat/`, `fix/`, `docs/` o `chore/` |
+| **`main`** | Versió estable, workflows i infraestructura | PR de promoció `dev` → `main`, o PR directa per a `.github/` i `infra/` |
+
+- Els workflows amb credencials Azure (plan, apply, inventaris) només s'executen des de `main`.
+- Cada funcionalitat es treballa en una branca pròpia i s'esborra després del merge. Les PR apilades han de mantenir l'ordre de dependències.
+- Els canvis d'infraestructura fusionats a `main` s'han de portar a `dev` (PR `main` → `dev`) perquè les dues branques no divergeixin.
 - No s'han d'executar `terraform apply`, desplegaments o migracions en entorns amb dades reals només perquè la CI sigui verda.
 
 Consulta [CONTRIBUTING.md](CONTRIBUTING.md) i [les decisions d'infraestructura](docs/infrastructure.md). Els controls de branca obligatoris s'han de verificar a GitHub Settings; la presència de workflows no prova que estiguin imposats.
