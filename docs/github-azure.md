@@ -50,6 +50,10 @@ Un administrador del repositori ha de crear l’entorn GitHub `dev` a Settings �
 
 Els workflows de Terraform comproven que la subscripció sigui la DEV abans d’autenticar-se. Aquest valor només es defineix a `.github/workflows/terraform-dev-run.yml` i `azure-connection.yml`.
 
+### Entorn de només lectura `dev-readonly`
+
+Els workflows d’inspecció (*Verify Azure connection*, *DEV Alembic inventory* i *Private documents Azure preflight*) utilitzen l’entorn `dev-readonly` i una identitat amb rol **Reader** al grup dev (`id-incforstartup-github-dev-reader`). Així no reben mai un token capaç de modificar recursos. Crea l’entorn amb les sortides de `terraform output github_readonly_variables`, també limitat a `main`.
+
 Utilitza Environment variables, no secrets. Si el pla GitHub ho permet, configura també revisors per a futures operacions d’apply. L’entorn és part del subjecte OIDC: una acció sense `environment: dev` no coincideix amb la credencial federada. Qualsevol futur workflow que utilitzi aquest entorn podrà demanar la identitat, de manera que la restricció de branques i el control de canvis als workflows són necessaris.
 
 La comprovació manual del workflow es limita també a `main`. La configuració de l’entorn al servidor GitHub no s’inclou automàticament en un git push.

@@ -56,3 +56,24 @@ run "consumption_hosting_foundation" {
     error_message = "Container Apps must use Consumption and its dedicated delegated subnet."
   }
 }
+
+run "subnets_have_network_security_groups" {
+  command = plan
+
+  # The private endpoint NSG declares no rules, so only Azure's defaults apply; its
+  # unset rule set is not known during plan and is therefore not asserted here.
+  assert {
+    condition     = azurerm_network_security_group.private_endpoints.name == "nsg-incforstartup-pe-dev" && azurerm_network_security_group.container_apps.name == "nsg-incforstartup-cae-dev"
+    error_message = "Both dev subnets must have their own network security group."
+  }
+
+  assert {
+    condition     = alltrue([for rule in azurerm_network_security_group.container_apps.security_rule : rule.access == "Deny" || toset(rule.destination_port_ranges) == toset(["80", "443"])])
+    error_message = "The Container Apps subnet may only open HTTP and HTTPS ingress."
+  }
+
+  assert {
+    condition     = one(azurerm_monitor_diagnostic_setting.key_vault.enabled_log).category_group == "audit"
+    error_message = "Key Vault audit logs must go to Log Analytics."
+  }
+}

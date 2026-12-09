@@ -13,7 +13,7 @@ jobs:
   audit:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: dev
+    environment: dev-readonly
     timeout-minutes: 10
     permissions:
       contents: read
