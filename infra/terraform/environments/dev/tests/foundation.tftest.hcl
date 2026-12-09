@@ -58,7 +58,9 @@ run "consumption_hosting_foundation" {
 }
 
 run "subnets_have_network_security_groups" {
-  command = plan
+  # Optional+computed attributes (security_rule) are only known after apply; the
+  # mocked provider makes this apply local and free.
+  command = apply
 
   assert {
     condition     = length(azurerm_network_security_group.private_endpoints.security_rule) == 0
