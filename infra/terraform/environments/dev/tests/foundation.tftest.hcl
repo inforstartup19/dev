@@ -56,3 +56,22 @@ run "consumption_hosting_foundation" {
     error_message = "Container Apps must use Consumption and its dedicated delegated subnet."
   }
 }
+
+run "subnets_have_network_security_groups" {
+  command = plan
+
+  assert {
+    condition     = length(azurerm_network_security_group.private_endpoints.security_rule) == 0
+    error_message = "The private endpoint subnet must keep only the default deny-inbound rules."
+  }
+
+  assert {
+    condition     = alltrue([for rule in azurerm_network_security_group.container_apps.security_rule : rule.access == "Deny" || toset(rule.destination_port_ranges) == toset(["80", "443"])])
+    error_message = "The Container Apps subnet may only open HTTP and HTTPS ingress."
+  }
+
+  assert {
+    condition     = one(azurerm_monitor_diagnostic_setting.key_vault.enabled_log).category_group == "audit"
+    error_message = "Key Vault audit logs must go to Log Analytics."
+  }
+}

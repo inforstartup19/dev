@@ -24,3 +24,5 @@ jobs:
           python-version: '3.12'
       - name: Check repository
         run: python3 scripts/check_repo.py
+      - name: Test the Terraform apply guard
+        run: python3 -m unittest scripts/test_check_dev_apply.py
