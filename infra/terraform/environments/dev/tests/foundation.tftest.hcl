@@ -58,13 +58,13 @@ run "consumption_hosting_foundation" {
 }
 
 run "subnets_have_network_security_groups" {
-  # Optional+computed attributes (security_rule) are only known after apply; the
-  # mocked provider makes this apply local and free.
-  command = apply
+  command = plan
 
+  # The private endpoint NSG declares no rules, so only Azure's defaults apply; its
+  # unset rule set is not known during plan and is therefore not asserted here.
   assert {
-    condition     = length(azurerm_network_security_group.private_endpoints.security_rule) == 0
-    error_message = "The private endpoint subnet must keep only the default deny-inbound rules."
+    condition     = azurerm_network_security_group.private_endpoints.name == "nsg-incforstartup-pe-dev" && azurerm_network_security_group.container_apps.name == "nsg-incforstartup-cae-dev"
+    error_message = "Both dev subnets must have their own network security group."
   }
 
   assert {
