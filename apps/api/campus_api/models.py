@@ -192,6 +192,7 @@ class VaultDocument(Base):
     released_etag: Mapped[str | None] = mapped_column(String(100))
     released_version: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (
         ForeignKeyConstraint(
             ["vault_id", "owner_id"],
@@ -199,8 +200,11 @@ class VaultDocument(Base):
             name="fk_document_vault_owner",
         ),
         CheckConstraint(
-            "status IN ('uploading', 'quarantined', 'released', 'blocked', 'failed')",
+            "status IN ('uploading', 'quarantined', 'released', 'blocked', 'failed', 'deleted')",
             name="ck_document_status",
+        ),
+        CheckConstraint(
+            "(status = 'deleted') = (deleted_at IS NOT NULL)", name="ck_document_deleted_state"
         ),
         CheckConstraint("size > 0 AND size <= 10485760", name="ck_document_size"),
         CheckConstraint(
@@ -214,6 +218,24 @@ class VaultDocument(Base):
             name="ck_document_released_version",
         ),
         Index("uq_document_vault", "id", "vault_id", unique=True),
+    )
+
+
+class DocumentErasureRequest(Base):
+    __tablename__ = "document_erasure_requests"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=identifier)
+    document_id: Mapped[str] = mapped_column(String(36))
+    vault_id: Mapped[str] = mapped_column(String(36), index=True)
+    requested_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["document_id", "vault_id"],
+            ["vault_documents.id", "vault_documents.vault_id"],
+            name="fk_erasure_document_vault",
+        ),
+        UniqueConstraint("document_id", name="uq_erasure_document"),
     )
 
 

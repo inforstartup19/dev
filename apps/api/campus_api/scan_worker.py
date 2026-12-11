@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import time
 from dataclasses import dataclass
 from hashlib import sha256
 from urllib.parse import urlparse
@@ -18,7 +19,10 @@ from campus_api.blob_store import AzureDocumentStore, BlobRef, StorageFailure
 from campus_api.config import Settings
 from campus_api.database_security import verify_runtime_database
 from campus_api.db import make_engine
+from campus_api.erasure import run_housekeeping
 from campus_api.models import ScanReceipt, VaultDocument
+
+HOUSEKEEPING_INTERVAL = 60
 
 
 class InvalidScan(Exception):
@@ -186,7 +190,11 @@ def main():
                 queue_name=queue, auto_lock_renewer=renewer, max_wait_time=10
             ) as receiver,
         ):
+            next_housekeeping = 0.0
             while True:
+                if time.monotonic() >= next_housekeeping:
+                    run_housekeeping(engine, store)
+                    next_housekeeping = time.monotonic() + HOUSEKEEPING_INTERVAL
                 for message in receiver.receive_messages(max_message_count=1, max_wait_time=10):
                     try:
                         process_event(engine, store, message_payload(message), topic)

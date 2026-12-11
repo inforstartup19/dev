@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from campus_api.database_security import verify_runtime_database
 from campus_api.db import bind_actor, make_engine
+from campus_api.erasure import process_erasures
 from campus_api.scan_worker import process_event
 from tests.test_documents import TOPIC, MemoryStore, scan, upload
 from tests.test_rls import create
@@ -109,6 +110,86 @@ def test_document_policies_separate_user_runtime_and_scanner_login(protected_api
         with Session(engine) as db:
             bind_actor(db, alice)
             assert db.execute(text("SELECT * FROM document_scan_receipts")).all() == []
+    finally:
+        scanner.dispose()
+        with admin.begin() as conn:
+            conn.execute(text(f"DROP OWNED BY {scanner_role}"))
+            conn.execute(text(f"DROP ROLE {scanner_role}"))
+
+
+def test_erasure_requests_are_owner_only_and_completed_by_the_scanner(protected_api):
+    api, engine, admin = protected_api
+    with engine.connect() as runtime:
+        api_role = runtime.scalar(text("SELECT current_user"))
+    with admin.begin() as conn:
+        conn.execute(text(f"GRANT incfs_documents_api TO {api_role} WITH INHERIT TRUE"))
+    store = MemoryStore()
+    api.app.state.document_store = store
+    a, alice = create(api, "alice")
+    _, bob = create(api, "bob")
+    assert (
+        api.request(
+            "POST", f"/vaults/{a}/members", "alice", json={"user_id": bob, "role": "contributor"}
+        ).status_code
+        == 201
+    )
+    kept = upload(api, a, "bob").json()["id"]
+    erased = upload(api, a, "alice", filename="tfg.txt").json()["id"]
+    insert = text(
+        "INSERT INTO document_erasure_requests (id, document_id, vault_id, requested_by, "
+        "requested_at) VALUES (:id, :doc, :vault, :actor, now())"
+    )
+    with Session(engine) as db:
+        bind_actor(db, bob)
+        with pytest.raises(DBAPIError):
+            db.execute(insert, {"id": str(uuid4()), "doc": kept, "vault": a, "actor": bob})
+        db.rollback()
+        # The API role still cannot change document states directly.
+        bind_actor(db, alice)
+        assert (
+            db.execute(
+                text("UPDATE vault_documents SET status='deleted', deleted_at=now()")
+            ).rowcount
+            == 0
+        )
+        db.rollback()
+    assert api.request("DELETE", f"/vaults/{a}/documents/{kept}", "bob").status_code == 403
+    assert api.request("DELETE", f"/vaults/{a}/documents/{erased}", "alice").status_code == 202
+    scanner_role, password = "scan_test_" + uuid4().hex, token_hex(24)
+    with admin.begin() as conn:
+        conn.execute(
+            text(f"CREATE ROLE {scanner_role} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '{password}'")
+        )
+        conn.execute(text(f"GRANT incfs_scanner TO {scanner_role} WITH INHERIT TRUE"))
+    url = make_url(api.settings.prepare_database_url()).set(
+        username=scanner_role, password=password
+    )
+    scanner = make_engine(
+        replace(api.settings, database_url=url.render_as_string(hide_password=False))
+    )
+    try:
+        with scanner.begin() as conn:
+            # Without an erasure request the scanner cannot delete a document.
+            assert (
+                conn.execute(
+                    text(
+                        "UPDATE vault_documents SET status='deleted', deleted_at=now(), "
+                        "filename='x' WHERE id=:id"
+                    ),
+                    {"id": kept},
+                ).rowcount
+                == 0
+            )
+        assert process_erasures(scanner, store) == 1
+        with admin.connect() as conn:
+            rows = dict(
+                conn.execute(
+                    text("SELECT id, status FROM vault_documents WHERE id IN (:a, :b)"),
+                    {"a": kept, "b": erased},
+                ).all()
+            )
+        assert rows == {kept: "quarantined", erased: "deleted"}
+        assert store.erased == [f"{a}/{erased}"]
     finally:
         scanner.dispose()
         with admin.begin() as conn:

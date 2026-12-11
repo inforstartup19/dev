@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from uuid import uuid4
 
@@ -7,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from campus_api.blob_store import BlobRef, StorageFailure, checked_bytes
-from campus_api.models import ScanReceipt, VaultDocument
+from campus_api.erasure import ERASED_FILENAME, expire_abandoned_uploads, process_erasures
+from campus_api.models import DocumentErasureRequest, ScanReceipt, VaultDocument, VaultEvent
 from campus_api.scan_worker import InvalidScan, RetryScan, message_payload, process_event
 from tests.test_vaults import vault
 
@@ -26,6 +28,8 @@ class MemoryStore:
         self.quarantine, self.released = {}, {}
         self.reads, self.promotions = 0, 0
         self.fail_upload = False
+        self.fail_erase = False
+        self.erased = []
 
     def close(self):
         pass
@@ -47,6 +51,13 @@ class MemoryStore:
         if key not in self.released:
             self.released[key] = (data, BlobRef(ref.etag, str(uuid4())))
         return self.released[key][1]
+
+    def erase(self, key):
+        if self.fail_erase:
+            raise StorageFailure()
+        self.quarantine.pop(key, None)
+        self.released.pop(key, None)
+        self.erased.append(key)
 
     def read(self, key, ref, size):
         self.reads += 1
@@ -332,3 +343,73 @@ def test_destination_scan_never_causes_release_and_can_block_existing_release(do
         api.request("GET", f"/vaults/{project}/documents/{document}/content", "founder").status_code
         == 423
     )
+
+
+def test_owner_erasure_hides_document_and_worker_erases_every_copy(docs):
+    api, store = docs
+    engine = api.app.state.engine
+    project = vault(api)
+    helper = api.request("GET", "/me", "helper").json()["id"]
+    assert (
+        api.request(
+            "POST",
+            f"/vaults/{project}/members",
+            "founder",
+            json={"user_id": helper, "role": "contributor"},
+        ).status_code
+        == 201
+    )
+    document = upload(api, project, filename="tfg-maria.txt").json()["id"]
+    assert process_event(engine, store, scan(store, project, document), TOPIC) == "released"
+    late_malware = scan(store, project, document, "Malicious")
+    path = f"/vaults/{project}/documents/{document}"
+    assert api.request("DELETE", path, "helper").status_code == 403
+    assert api.request("DELETE", path, "outsider").status_code == 404
+    store.fail_erase = True
+    assert api.request("DELETE", path, "founder").status_code == 202
+    assert api.request("DELETE", path, "founder").status_code == 404
+    assert api.request("GET", f"{path}/content", "founder").status_code == 404
+    assert api.request("GET", f"/vaults/{project}/documents", "founder").json() == []
+    assert process_erasures(engine, store) == 0
+    store.fail_erase = False
+    assert process_erasures(engine, store) == 1
+    assert process_erasures(engine, store) == 0
+    assert store.erased == [f"{project}/{document}"]
+    assert f"{project}/{document}" not in store.quarantine | store.released
+    with Session(engine) as db:
+        row = db.get(VaultDocument, document)
+        assert (row.status, row.filename) == ("deleted", ERASED_FILENAME)
+        assert row.deleted_at is not None
+        assert db.scalar(select(DocumentErasureRequest.completed_at)) is not None
+        assert "document.erasure_requested" in db.scalars(select(VaultEvent.action)).all()
+    # A scan result that arrives after erasure leaves the document deleted.
+    assert process_event(engine, store, late_malware, TOPIC) == "ignored"
+    with Session(engine) as db:
+        assert db.get(VaultDocument, document).status == "deleted"
+
+
+def test_abandoned_uploads_expire_after_fifteen_minutes(docs):
+    api, store = docs
+    engine = api.app.state.engine
+    project = vault(api)
+    store.fail_upload = True
+    assert upload(api, project).status_code == 502
+    with Session(engine) as db:
+        stuck = VaultDocument(
+            vault_id=str(project),
+            owner_id=db.scalar(select(VaultDocument.owner_id)),
+            uploaded_by=db.scalar(select(VaultDocument.uploaded_by)),
+            filename="stuck.txt",
+            media_type="text/plain",
+            size=5,
+            sha256="0" * 64,
+            status="uploading",
+        )
+        db.add(stuck)
+        db.commit()
+        stuck_id = stuck.id
+    assert expire_abandoned_uploads(engine) == 0
+    later = datetime.now(UTC) + timedelta(minutes=16)
+    assert expire_abandoned_uploads(engine, now=later) == 1
+    with Session(engine) as db:
+        assert db.get(VaultDocument, stuck_id).status == "failed"
