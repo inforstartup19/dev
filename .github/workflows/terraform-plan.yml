@@ -36,7 +36,7 @@ jobs:
       TF_VAR_key_vault_name: kv-incfs-e299e7e6628f
     steps:
       - name: Checkout main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Check Azure configuration
@@ -51,13 +51,13 @@ jobs:
           test "$ARM_SUBSCRIPTION_ID" = 'e299e7e6-628f-415a-955e-b77daea335a8'
           test "$ARM_TENANT_ID" = '935a6172-dc5e-4934-80b5-573139011df9'
       - name: Sign in using GitHub OIDC
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: '1.13.5'
           terraform_wrapper: false
