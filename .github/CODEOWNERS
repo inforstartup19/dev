@@ -1,0 +1,7 @@
+# Changes to these paths need a review from the repository owner.
+# GitHub only enforces this when branch protection requires code owner reviews.
+*                       @inforstartup19
+/.github/               @inforstartup19
+/infra/                 @inforstartup19
+/scripts/               @inforstartup19
+/apps/api/migrations/   @inforstartup19
