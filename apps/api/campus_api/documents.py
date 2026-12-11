@@ -5,12 +5,13 @@ from urllib.parse import quote, unquote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import select
+from sqlalchemy import exists, select
+from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
 
 from campus_api.auth import DB, Actor, require_private_context
 from campus_api.blob_store import MAX_BYTES, BlobRef, StorageFailure, checked_bytes
-from campus_api.models import ProjectVault, VaultDocument, VaultEvent
+from campus_api.models import DocumentErasureRequest, ProjectVault, VaultDocument, VaultEvent
 from campus_api.schemas import Output
 from campus_api.vaults import Limit, Offset, member
 
@@ -122,12 +123,20 @@ async def upload_document(vault_id: UUID, request: Request, db: DB, actor: Actor
     return doc
 
 
+def not_erased():
+    """Hide documents that are deleted or have a pending erasure request."""
+    return VaultDocument.deleted_at.is_(None) & ~exists().where(
+        DocumentErasureRequest.document_id == VaultDocument.id,
+        DocumentErasureRequest.vault_id == VaultDocument.vault_id,
+    )
+
+
 @router.get("", response_model=list[DocumentOut])
 def list_documents(vault_id: UUID, db: DB, actor: Actor, limit: Limit = 50, offset: Offset = 0):
     member(db, vault_id, actor)
     return db.scalars(
         select(VaultDocument)
-        .where(VaultDocument.vault_id == str(vault_id))
+        .where(VaultDocument.vault_id == str(vault_id), not_erased())
         .order_by(VaultDocument.created_at, VaultDocument.id)
         .limit(limit)
         .offset(offset)
@@ -139,7 +148,9 @@ def download_document(vault_id: UUID, document_id: UUID, request: Request, db: D
     member(db, vault_id, actor)
     doc = db.scalar(
         select(VaultDocument).where(
-            VaultDocument.id == str(document_id), VaultDocument.vault_id == str(vault_id)
+            VaultDocument.id == str(document_id),
+            VaultDocument.vault_id == str(vault_id),
+            not_erased(),
         )
     )
     if doc is None:
@@ -173,3 +184,29 @@ def download_document(vault_id: UUID, document_id: UUID, request: Request, db: D
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@router.delete("/{document_id}", status_code=202)
+def request_document_erasure(vault_id: UUID, document_id: UUID, db: DB, actor: Actor):
+    """Owner-only. The document disappears immediately; Blob versions are erased
+    asynchronously by the scanner worker, which also overwrites the filename."""
+    access = member(db, vault_id, actor)
+    if access.role != "owner":
+        raise HTTPException(403, "Only the project owner can delete documents")
+    doc = db.scalar(
+        select(VaultDocument).where(
+            VaultDocument.id == str(document_id),
+            VaultDocument.vault_id == str(vault_id),
+            not_erased(),
+        )
+    )
+    if doc is None:
+        raise HTTPException(404, "Document not found")
+    db.add(DocumentErasureRequest(document_id=doc.id, vault_id=doc.vault_id, requested_by=actor.id))
+    audit_document(db, actor, doc, "document.erasure_requested")
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(404, "Document not found") from exc
+    return Response(status_code=202)
