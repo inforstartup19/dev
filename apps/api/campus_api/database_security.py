@@ -36,7 +36,9 @@ def verify_runtime_database(engine, *, scanner=False, documents=False):
                                 'connect_events', 'collaboration_agreements',
                                 'agreement_revisions', 'agreement_confirmations',
                                 'proof_contributions', 'proof_evidence',
-                                'proof_attestations', 'document_erasure_requests')
+                                'proof_attestations', 'document_erasure_requests',
+                                'spaces', 'teams', 'projects', 'submissions',
+                                'reviews', 'audit_events')
         """)
         ).all()
         can_create = connection.scalar(
@@ -74,7 +76,7 @@ def verify_runtime_database(engine, *, scanner=False, documents=False):
             or (scanner and api_member)
             or (documents and not api_member)
             or ((scanner or documents) and not active)
-            or len(rows) != 27
+            or len(rows) != 33
             or any(not r.relrowsecurity or not r.relforcerowsecurity or r.owns for r in rows)
         ):
             raise RuntimeError("Unsafe database role or missing forced vault RLS")
