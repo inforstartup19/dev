@@ -378,14 +378,14 @@ def test_owner_erasure_hides_document_and_worker_erases_every_copy(docs):
     assert f"{project}/{document}" not in store.quarantine | store.released
     with Session(engine) as db:
         row = db.get(VaultDocument, document)
-        assert (row.status, row.filename) == ("deleted", ERASED_FILENAME)
+        assert row.filename == ERASED_FILENAME
         assert row.deleted_at is not None
         assert db.scalar(select(DocumentErasureRequest.completed_at)) is not None
         assert "document.erasure_requested" in db.scalars(select(VaultEvent.action)).all()
     # A scan result that arrives after erasure leaves the document deleted.
     assert process_event(engine, store, late_malware, TOPIC) == "ignored"
     with Session(engine) as db:
-        assert db.get(VaultDocument, document).status == "deleted"
+        assert db.get(VaultDocument, document).deleted_at is not None
 
 
 def test_abandoned_uploads_expire_after_fifteen_minutes(docs):

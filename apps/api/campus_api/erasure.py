@@ -62,8 +62,8 @@ def process_erasures(engine, store, limit=20):
                 )
                 .with_for_update()
             )
-            if doc is not None and doc.status != "deleted":
-                doc.status, doc.filename, doc.deleted_at = "deleted", ERASED_FILENAME, moment
+            if doc is not None and doc.deleted_at is None:
+                doc.filename, doc.deleted_at = ERASED_FILENAME, moment
             db.execute(
                 update(DocumentErasureRequest)
                 .where(

@@ -7,7 +7,9 @@ Revises: 0013
   request: it gains no new UPDATE rights on vault_documents, so permissive
   UPDATE policies cannot be combined to move a document between states.
 - The scanner worker (trusted, separate login) erases every Blob version,
-  overwrites the filename, marks the row as deleted and closes the request.
+  overwrites the filename, sets deleted_at and closes the request. The status
+  column keeps its last value, so no CHECK constraint (and no SQLite table
+  rebuild) has to change.
 - The scanner worker can also mark uploads abandoned for 15 minutes as failed.
 """
 
@@ -19,17 +21,10 @@ down_revision = "0013"
 branch_labels = None
 depends_on = None
 ACTOR = "NULLIF(current_setting('app.actor_id', true), '')"
-OLD_STATUSES = "status IN ('uploading', 'quarantined', 'released', 'blocked', 'failed')"
-NEW_STATUSES = "status IN ('uploading', 'quarantined', 'released', 'blocked', 'failed', 'deleted')"
-DELETED_STATE = "(status = 'deleted') = (deleted_at IS NOT NULL)"
 
 
 def upgrade():
-    with op.batch_alter_table("vault_documents") as batch:
-        batch.add_column(sa.Column("deleted_at", sa.DateTime(timezone=True)))
-        batch.drop_constraint("ck_document_status", type_="check")
-        batch.create_check_constraint("ck_document_status", NEW_STATUSES)
-        batch.create_check_constraint("ck_document_deleted_state", DELETED_STATE)
+    op.add_column("vault_documents", sa.Column("deleted_at", sa.DateTime(timezone=True)))
     op.create_table(
         "document_erasure_requests",
         sa.Column("id", sa.String(36), primary_key=True),
@@ -97,8 +92,8 @@ def upgrade():
     op.execute(
         sa.text(
             f"CREATE POLICY scanner_erase ON vault_documents FOR UPDATE TO incfs_scanner "
-            f"USING (status <> 'deleted' AND {requested}) "
-            f"WITH CHECK (status = 'deleted' AND deleted_at IS NOT NULL AND {requested})"
+            f"USING (deleted_at IS NULL AND {requested}) "
+            f"WITH CHECK (deleted_at IS NOT NULL AND {requested})"
         )
     )
     op.execute(
@@ -119,11 +114,6 @@ def downgrade():
         )
     op.drop_index("ix_document_erasure_requests_vault_id", table_name="document_erasure_requests")
     op.drop_table("document_erasure_requests")
-    with op.batch_alter_table("vault_documents") as batch:
-        batch.drop_constraint("ck_document_deleted_state", type_="check")
-    # Deleted rows cannot be represented by the previous schema; keep them as failed.
-    op.execute(sa.text("UPDATE vault_documents SET status = 'failed' WHERE status = 'deleted'"))
-    with op.batch_alter_table("vault_documents") as batch:
-        batch.drop_constraint("ck_document_status", type_="check")
-        batch.create_check_constraint("ck_document_status", OLD_STATUSES)
-        batch.drop_column("deleted_at")
+    # Native DROP COLUMN (SQLite >= 3.35): avoids rebuilding a table that other
+    # tables reference.
+    op.execute(sa.text("ALTER TABLE vault_documents DROP COLUMN deleted_at"))

@@ -108,7 +108,7 @@ La interfície `/private`, el BFF de fitxers i la comprovació del context d’a
 - La petició es desa a `document_erasure_requests` i el document deixa de llistar-se i de servir-se immediatament. El rol de l’API només pot inserir la petició: no pot canviar l’estat dels documents.
 - El worker d’escaneig (`incfs_scanner`), cada minut:
   - esborra la versió actual i totes les versions anteriors del blob a `quarantine/` i `released/`;
-  - substitueix el nom original per `document-esborrat`, marca el registre com a `deleted` i tanca la petició.
+  - substitueix el nom original per `document-esborrat`, registra `deleted_at` i tanca la petició.
 - La retenció de *soft delete* de l’Storage (7 dies) manté les dades recuperables per un administrador durant aquest període; després Azure les elimina.
 - Els events d’auditoria es conserven sense el nom del fitxer.
 - El mateix worker marca com a `failed` les pujades que porten més de 15 minuts en estat `uploading`.

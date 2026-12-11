@@ -107,6 +107,9 @@ def process_event(engine, store, raw: bytes, topic: str):
         )
         if doc is None:
             raise InvalidScan("Unknown document")
+        if doc.deleted_at is not None:
+            # Erased documents never come back, whatever the scan result says.
+            return "ignored"
         if doc.status == "uploading":
             raise RetryScan("Upload metadata not committed yet")
         expected_etag = doc.source_etag if event.container == "quarantine" else doc.released_etag

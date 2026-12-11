@@ -125,7 +125,7 @@ async def upload_document(vault_id: UUID, request: Request, db: DB, actor: Actor
 
 def not_erased():
     """Hide documents that are deleted or have a pending erasure request."""
-    return (VaultDocument.status != "deleted") & ~exists().where(
+    return VaultDocument.deleted_at.is_(None) & ~exists().where(
         DocumentErasureRequest.document_id == VaultDocument.id,
         DocumentErasureRequest.vault_id == VaultDocument.vault_id,
     )

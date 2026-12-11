@@ -144,14 +144,10 @@ def test_erasure_requests_are_owner_only_and_completed_by_the_scanner(protected_
         with pytest.raises(DBAPIError):
             db.execute(insert, {"id": str(uuid4()), "doc": kept, "vault": a, "actor": bob})
         db.rollback()
-        # The API role still cannot change document states directly.
+        # The API role has no UPDATE grant on deleted_at: only the scanner can erase.
         bind_actor(db, alice)
-        assert (
-            db.execute(
-                text("UPDATE vault_documents SET status='deleted', deleted_at=now()")
-            ).rowcount
-            == 0
-        )
+        with pytest.raises(DBAPIError):
+            db.execute(text("UPDATE vault_documents SET deleted_at=now()"))
         db.rollback()
     assert api.request("DELETE", f"/vaults/{a}/documents/{kept}", "bob").status_code == 403
     assert api.request("DELETE", f"/vaults/{a}/documents/{erased}", "alice").status_code == 202
@@ -172,10 +168,7 @@ def test_erasure_requests_are_owner_only_and_completed_by_the_scanner(protected_
             # Without an erasure request the scanner cannot delete a document.
             assert (
                 conn.execute(
-                    text(
-                        "UPDATE vault_documents SET status='deleted', deleted_at=now(), "
-                        "filename='x' WHERE id=:id"
-                    ),
+                    text("UPDATE vault_documents SET deleted_at=now(), filename='x' WHERE id=:id"),
                     {"id": kept},
                 ).rowcount
                 == 0
@@ -184,11 +177,14 @@ def test_erasure_requests_are_owner_only_and_completed_by_the_scanner(protected_
         with admin.connect() as conn:
             rows = dict(
                 conn.execute(
-                    text("SELECT id, status FROM vault_documents WHERE id IN (:a, :b)"),
+                    text(
+                        "SELECT id, deleted_at IS NOT NULL FROM vault_documents "
+                        "WHERE id IN (:a, :b)"
+                    ),
                     {"a": kept, "b": erased},
                 ).all()
             )
-        assert rows == {kept: "quarantined", erased: "deleted"}
+        assert rows == {kept: False, erased: True}
         assert store.erased == [f"{a}/{erased}"]
     finally:
         scanner.dispose()

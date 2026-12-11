@@ -200,11 +200,8 @@ class VaultDocument(Base):
             name="fk_document_vault_owner",
         ),
         CheckConstraint(
-            "status IN ('uploading', 'quarantined', 'released', 'blocked', 'failed', 'deleted')",
+            "status IN ('uploading', 'quarantined', 'released', 'blocked', 'failed')",
             name="ck_document_status",
-        ),
-        CheckConstraint(
-            "(status = 'deleted') = (deleted_at IS NOT NULL)", name="ck_document_deleted_state"
         ),
         CheckConstraint("size > 0 AND size <= 10485760", name="ck_document_size"),
         CheckConstraint(
