@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -23,7 +17,6 @@ import {
   RefreshCw,
   Sprout,
   Users,
-  X,
 } from "lucide-react";
 import { logoutAction } from "../app/actions";
 import {
@@ -37,48 +30,14 @@ import {
   type ApiInvitation,
 } from "../lib/campus-api";
 import { rubric, score } from "../lib/model";
+import {
+  ConnectedFormDialog,
+  type ConnectedForm,
+} from "./campus/connected-form-dialog";
+import { ConnectedSidebar } from "./campus/connected-sidebar";
 
-type FormName = "space" | "team" | "project" | "submission" | null;
+type FormName = ConnectedForm | null;
 type Member = ApiUser & { role: string };
-function Dialog({
-  title,
-  close,
-  children,
-}: {
-  title: string;
-  close: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    d?.showModal();
-    return () => d?.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-      aria-labelledby="connected-dialog-title"
-    >
-      <div className="dialog-header">
-        <h2 id="connected-dialog-title">{title}</h2>
-        <button
-          className="icon-button"
-          aria-label="Tanca el formulari"
-          onClick={close}
-        >
-          <X size={19} />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
-
 export function ConnectedCampus() {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [spaces, setSpaces] = useState<ApiSpace[]>([]);
@@ -321,61 +280,16 @@ export function ConnectedCampus() {
 
   return (
     <div className="shell connected-shell">
-      <aside className="sidebar">
-        <Link className="brand" href="/campus">
-          <span className="brand-icon">
-            <Sprout size={25} />
-          </span>
-          <span>
-            IncForStartUp<small>CAMPUS</small>
-          </span>
-        </Link>
-        <div className="workspace-label">ELS TEUS ESPAIS</div>
-        <nav aria-label="Espais del teu compte">
-          <Link className="text-button" href="/private">
-            Documents privats
-          </Link>
-          {spaces.map((s) => (
-            <button
-              className={`nav-item ${spaceId === s.id ? "active" : ""}`}
-              key={s.id}
-              onClick={() => changeSpace(s.id)}
-              aria-label={s.title}
-            >
-              <BookOpen size={18} />
-              <span>{s.title}</span>
-            </button>
-          ))}
-        </nav>
-        <button
-          className="nav-item"
-          onClick={() => {
-            setError("");
-            setForm("space");
-          }}
-          aria-label="Crea un espai docent"
-        >
-          <Plus size={18} />
-          <span>Crea un espai docent</span>
-        </button>
-        <div className="sidebar-bottom">
-          <div className="profile">
-            <span className="profile-avatar">
-              <Users size={18} />
-            </span>
-            <div>
-              <strong>{user?.display_name ?? "El teu compte"}</strong>
-              <small>Els permisos depenen de l’espai</small>
-            </div>
-          </div>
-          <form action={logoutAction}>
-            <button className="nav-item" aria-label="Tanca la sessió">
-              <LogOut size={17} />
-              <span>Tanca la sessió</span>
-            </button>
-          </form>
-        </div>
-      </aside>
+      <ConnectedSidebar
+        spaces={spaces}
+        spaceId={spaceId}
+        user={user}
+        onSelectSpace={changeSpace}
+        onCreateSpace={() => {
+          setError("");
+          setForm("space");
+        }}
+      />
       <div className="main-column">
         <header className="topbar">
           <span className="breadcrumb">
@@ -885,132 +799,14 @@ export function ConnectedCampus() {
         </main>
       </div>
       {form && (
-        <Dialog
-          title={
-            form === "space"
-              ? "Crea un espai docent"
-              : form === "team"
-                ? "Crea el teu equip"
-                : form === "project"
-                  ? "Dona forma a una idea"
-                  : "Presenta una nova versió"
-          }
-          close={() => {
-            if (!busy) setForm(null);
-          }}
-        >
-          {error && (
-            <p className="notice error" role="alert">
-              {error}
-            </p>
-          )}
-          <form onSubmit={handleForm}>
-            {form === "space" && (
-              <>
-                <label>
-                  Nom de l’espai
-                  <input name="title" required maxLength={100} />
-                </label>
-                <label>
-                  Assignatura o àmbit
-                  <input name="subject" required maxLength={150} />
-                </label>
-                <label>
-                  Data orientativa d’entrega
-                  <input name="due" type="date" />
-                </label>
-              </>
-            )}
-            {form === "team" && (
-              <>
-                <p className="muted">
-                  El teu compte s’afegirà a l’equip. Després podràs convidar
-                  companys que ja siguin alumnes d’aquest espai.
-                </p>
-                <label>
-                  Nom de l’equip
-                  <input name="name" required maxLength={100} />
-                </label>
-              </>
-            )}
-            {form === "project" && (
-              <>
-                <label>
-                  Nom del projecte
-                  <input name="title" required maxLength={100} />
-                </label>
-                <label>
-                  Equip
-                  <select name="team" aria-label="Equip del projecte">
-                    {teams.map((t) => (
-                      <option value={t.id} key={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Quin problema voleu resoldre?
-                  <textarea
-                    name="description"
-                    required
-                    minLength={20}
-                    maxLength={5000}
-                    rows={4}
-                  />
-                </label>
-                <label>
-                  Àmbit
-                  <input
-                    name="category"
-                    required
-                    maxLength={100}
-                    defaultValue="Innovació"
-                  />
-                </label>
-              </>
-            )}
-            {form === "submission" && (
-              <>
-                <p className="muted">
-                  Aquesta entrega de text quedarà desada al projecte i
-                  disponible per al professor.
-                </p>
-                <label>
-                  Què heu treballat?
-                  <textarea
-                    name="note"
-                    required
-                    minLength={10}
-                    maxLength={10000}
-                    rows={6}
-                  />
-                </label>
-              </>
-            )}
-            <div className="form-actions">
-              <button
-                className="button secondary"
-                type="button"
-                disabled={busy}
-                onClick={() => setForm(null)}
-              >
-                Cancel·la
-              </button>
-              <button className="button primary" disabled={busy}>
-                {busy
-                  ? "Desant…"
-                  : form === "submission"
-                    ? "Presenta l’entrega"
-                    : form === "space"
-                      ? "Crea l’espai"
-                      : form === "team"
-                        ? "Crea l’equip"
-                        : "Crea el projecte"}
-              </button>
-            </div>
-          </form>
-        </Dialog>
+        <ConnectedFormDialog
+          form={form}
+          busy={busy}
+          error={error}
+          teams={teams}
+          onSubmit={handleForm}
+          onClose={() => setForm(null)}
+        />
       )}
     </div>
   );
