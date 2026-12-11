@@ -33,7 +33,10 @@ def test_campus_flow_works_and_rows_stay_scoped_under_rls(protected_api):
     bob_team = api.request("POST", f"/spaces/{space['id']}/teams", "bob", json={"name": "Bob"})
     assert bob_team.status_code == 201, bob_team.text
     submission = api.request(
-        "POST", f"/projects/{project['id']}/submissions", "alice", json={"note": "Versió 1"}
+        "POST",
+        f"/projects/{project['id']}/submissions",
+        "alice",
+        json={"note": "Primera versió del treball"},
     )
     assert submission.status_code == 201, submission.text
     review = api.request(
@@ -91,7 +94,10 @@ def test_campus_flow_works_and_rows_stay_scoped_under_rls(protected_api):
         db.rollback()
         assert (
             api.request(
-                "POST", f"/projects/{project['id']}/submissions", "bob", json={"note": "x"}
+                "POST",
+                f"/projects/{project['id']}/submissions",
+                "bob",
+                json={"note": "Intent d’un altre equip"},
             ).status_code
             == 404
         )
