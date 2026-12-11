@@ -165,14 +165,12 @@ def test_erasure_requests_are_owner_only_and_completed_by_the_scanner(protected_
     )
     try:
         with scanner.begin() as conn:
-            # Without an erasure request the scanner cannot delete a document.
-            assert (
+            # Without an erasure request the scanner cannot erase a document.
+            with pytest.raises(DBAPIError):
                 conn.execute(
                     text("UPDATE vault_documents SET deleted_at=now(), filename='x' WHERE id=:id"),
                     {"id": kept},
-                ).rowcount
-                == 0
-            )
+                )
         assert process_erasures(scanner, store) == 1
         with admin.connect() as conn:
             rows = dict(
