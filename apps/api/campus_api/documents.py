@@ -76,7 +76,9 @@ def audit_document(db, actor, doc, action):
 
 @router.post("", response_model=DocumentOut, status_code=201)
 async def upload_document(vault_id: UUID, request: Request, db: DB, actor: Actor):
-    access = member(db, vault_id, actor)
+    # The body is streamed asynchronously, but the SQLAlchemy session is synchronous:
+    # every database call runs in the thread pool so it never blocks the event loop.
+    access = await run_in_threadpool(member, db, vault_id, actor)
     if access.role not in ("owner", "contributor"):
         raise HTTPException(403, "Document upload requires contributor membership")
     store = store_for(request)
@@ -91,7 +93,7 @@ async def upload_document(vault_id: UUID, request: Request, db: DB, actor: Actor
             raise HTTPException(413, "Document exceeds 10 MiB")
         data.extend(chunk)
     validate_file(filename, media_type, data)
-    vault = db.get(ProjectVault, str(vault_id))
+    vault = await run_in_threadpool(db.get, ProjectVault, str(vault_id))
     if vault is None:
         raise HTTPException(404, "Private project not found")
     doc = VaultDocument(
@@ -105,18 +107,18 @@ async def upload_document(vault_id: UUID, request: Request, db: DB, actor: Actor
         status="uploading",
     )
     db.add(doc)
-    db.commit()
+    await run_in_threadpool(db.commit)
     try:
         ref = await run_in_threadpool(
             store.upload, f"{doc.vault_id}/{doc.id}", bytes(data), media_type
         )
     except StorageFailure as exc:
         doc.status = "failed"
-        db.commit()
+        await run_in_threadpool(db.commit)
         raise HTTPException(502, "Document upload failed") from exc
     doc.source_etag, doc.source_version, doc.status = ref.etag, ref.version, "quarantined"
     audit_document(db, actor, doc, "document.uploaded")
-    db.commit()
+    await run_in_threadpool(db.commit)
     return doc
 
 
