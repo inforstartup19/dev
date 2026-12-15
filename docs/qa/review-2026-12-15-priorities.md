@@ -14,7 +14,7 @@ A l'inici d'aquesta revisió hi havia **95 issues, 92 obertes, i 78 PR, 54 obert
 | PR #166 | Actualitzacions minor/patch de web integrades després de Repository checks, Campus web i Campus connected flow |
 | PR #169 | Actualitzacions d'API integrades després del reintent correcte de PostgreSQL. L'error original era un HTTP 504 de Docker Hub abans del checkout; SQLite, PostgreSQL i E2E han passat |
 | #157 / PR #171 | Increment documental corregit i integrat: bloqueig compartit entre pujada, escaneig i esborrat; política restrictiva del worker. La supressió completa de dades d'usuari continua pendent |
-| #158 / PR #172 | Correcció de permisos residuals preparada sobre #171 i validada conjuntament: 150 proves PostgreSQL 16.2; 134 SQLite correctes i 16 omeses. La CI remota del head publicat és obligatòria abans del merge |
+| #158 / PR #172 | Correcció de permisos residuals integrada a `dev` (`c5b3547`) després de la CI remota verda a `3899cb3`. Conjunt validat: 150 proves PostgreSQL 16.2; 134 SQLite correctes i 16 omeses |
 | #160 / PR #174 | Sincronització dels canvis aprovats de `main` cap a `dev`, README/CONTRIBUTING reconciliats i ascendència Git preservada. La promoció cap a `main`, les proteccions i la neteja són passos separats |
 | PR #152 → #153 | Cadena d'infraestructura independent. Revisió estàtica i correccions preparades; variables, identitat Reader, preflight i pla real s'han de validar abans de la integració o l'activació corresponent |
 
@@ -60,7 +60,9 @@ La PR #153 associava un NSG als endpoints privats mantenint `private_endpoint_ne
 
 La política d'apply continua bloquejant les actualitzacions de recursos existents. Cal revisar un pla concret abans d'autoritzar un canvi sobre una subxarxa real. El preflight encara té constants de subscripció antigues i l'entorn `dev-readonly` necessita la seva configuració completa; cap correcció de codi acredita l'estat real d'Azure.
 
-Els salts AzureRM 5 de #162–#164 fallen amb l'esquema actual: canvi dels camps DNS, canvi de referència de la identitat federada i eliminació d'un camp de Service Bus. No s'han de fusionar com a simples actualitzacions de lockfile. #167 proposa tipus Node 26 amb CI Node 24, i #168 un salt TypeScript 5 → 7: necessiten una decisió de compatibilitat. #170 té un error E2E pendent de diagnòstic; #165 combina un error de descàrrega de PostgreSQL i un timeout del flux connectat.
+Els salts AzureRM 5 de #162–#164 fallen amb l'esquema actual: canvi dels camps DNS, canvi de referència de la identitat federada i eliminació d'un camp de Service Bus. No s'han de fusionar com a simples actualitzacions de lockfile. #167 proposa tipus Node 26 amb CI Node 24, i #168 un salt TypeScript 5 → 7: necessiten una decisió de compatibilitat. #165 combina un error de descàrrega de PostgreSQL i un timeout del flux connectat.
+
+Dependabot ha actualitzat les PR de web durant aquesta revisió. A la comprovació final, #167 (`5b75ba3`), #168 (`4b939b9`) i #170 (`8206b59`, Lucide 1.91.0) tenen Repository checks, Campus web i Campus connected flow correctes. L'error E2E inicial de #170 ja no es reprodueix al nou head. Continuen obertes com a salts majors pendents de revisar i integrar; no es mantenen com a bloquejades per aquell error històric.
 
 ## Dos recorreguts de dades
 
