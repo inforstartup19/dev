@@ -1,0 +1,133 @@
+name: Terraform dev (reusable)
+
+# Shared by "Terraform plan dev" and "Terraform apply dev". Keep a single
+# definition so both workflows always target the same subscription and state.
+on:
+  workflow_call:
+    inputs:
+      apply:
+        description: Apply the saved plan after the authorized-change check.
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: infra/terraform/environments/dev
+    env:
+      # Single source of truth for the IncForStartUp DEV subscription.
+      EXPECTED_DEV_SUBSCRIPTION: f9ebcd89-c739-46fd-8c00-b9739c9f7ea5
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+      ARM_USE_OIDC: 'true'
+      ARM_USE_AZUREAD: 'true'
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_STATE_RESOURCE_GROUP: ${{ vars.TF_STATE_RESOURCE_GROUP }}
+      TF_STATE_STORAGE_ACCOUNT: ${{ vars.TF_STATE_STORAGE_ACCOUNT }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_location: francecentral
+      TF_VAR_key_vault_name: ${{ vars.DEV_KEY_VAULT_NAME }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check Azure configuration
+        run: |
+          set -euo pipefail
+          for key in ARM_CLIENT_ID ARM_TENANT_ID ARM_SUBSCRIPTION_ID TF_STATE_RESOURCE_GROUP TF_STATE_STORAGE_ACCOUNT TF_VAR_key_vault_name; do
+            if [[ -z "${!key:-}" ]]; then
+              echo "::error::Configure $key in the GitHub dev environment variables."
+              exit 1
+            fi
+          done
+          if [[ "${ARM_SUBSCRIPTION_ID,,}" != "$EXPECTED_DEV_SUBSCRIPTION" ]]; then
+            echo "::error::AZURE_SUBSCRIPTION_ID must point to the IncForStartUp DEV subscription."
+            exit 1
+          fi
+      - name: Sign in using GitHub OIDC
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Confirm the signed-in subscription and tenant
+        run: |
+          set -euo pipefail
+          subscription=$(az account show --query id --output tsv)
+          tenant=$(az account show --query tenantId --output tsv)
+          if [[ "${subscription,,}" != "$EXPECTED_DEV_SUBSCRIPTION" || "${tenant,,}" != "${ARM_TENANT_ID,,}" ]]; then
+            echo "::error::The Azure session does not match the DEV subscription and configured tenant."
+            exit 1
+          fi
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: '1.13.5'
+          terraform_wrapper: false
+      - name: Check format
+        run: terraform fmt -check -recursive
+      - name: Initialize remote dev state
+        run: |
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="subscription_id=$ARM_SUBSCRIPTION_ID" \
+            -backend-config="tenant_id=$ARM_TENANT_ID" \
+            -backend-config="resource_group_name=$TF_STATE_RESOURCE_GROUP" \
+            -backend-config="storage_account_name=$TF_STATE_STORAGE_ACCOUNT" \
+            -backend-config='container_name=tfstate-dev' \
+            -backend-config='key=dev/terraform.tfstate' \
+            -backend-config='use_azuread_auth=true' \
+            -backend-config='use_oidc=true'
+      - name: Validate configuration
+        run: terraform validate -no-color
+      - name: Plan development infrastructure
+        run: |
+          set +e
+          terraform plan -input=false -no-color -lock-timeout=120s \
+            -detailed-exitcode -out="$RUNNER_TEMP/dev.tfplan"
+          plan_exit=$?
+          set -e
+          case "$plan_exit" in
+            0|2) ;;
+            *) echo '::error::Terraform plan failed. Check the plan logs.'; exit "$plan_exit" ;;
+          esac
+      - name: Summarize resource changes
+        run: |
+          set -euo pipefail
+          terraform show -json "$RUNNER_TEMP/dev.tfplan" \
+            | python3 "$GITHUB_WORKSPACE/scripts/summarize_tf_plan.py" >> "$GITHUB_STEP_SUMMARY"
+          echo "Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "${{ inputs.apply }}" == "true" ]]; then
+            echo 'Apply uses this exact saved plan. Plans and state JSON are not uploaded as artifacts.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'This run does not apply changes. Binary plans and JSON state are not uploaded as artifacts.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Check the authorized changes
+        if: inputs.apply
+        run: |
+          set -euo pipefail
+          terraform show -json "$RUNNER_TEMP/dev.tfplan" \
+            | python3 "$GITHUB_WORKSPACE/scripts/check_dev_apply.py"
+      - name: Apply the saved plan
+        if: inputs.apply
+        run: terraform apply -input=false -no-color -lock-timeout=120s "$RUNNER_TEMP/dev.tfplan"
+      - name: Verify infrastructure matches configuration
+        if: inputs.apply
+        run: terraform plan -input=false -no-color -lock-timeout=120s -detailed-exitcode
+      - name: Remove temporary plan
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dev.tfplan"
