@@ -41,6 +41,10 @@ class ApplyGuardTest(unittest.TestCase):
         plan = {"resource_changes": [change("azurerm_storage_account.other", "create")]}
         self.assertTrue(guard.violations(plan, self.policy))
 
+    def test_existing_subnet_policy_update_requires_plan_approval(self):
+        plan = {"resource_changes": [change("azurerm_subnet.private_endpoints", "update")]}
+        self.assertTrue(guard.violations(plan, self.policy))
+
     def test_errored_plan_is_blocked(self):
         self.assertTrue(guard.violations({"errored": True}, self.policy))
         self.assertTrue(guard.violations({"complete": False}, self.policy))

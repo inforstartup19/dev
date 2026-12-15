@@ -68,8 +68,15 @@ run "subnets_have_network_security_groups" {
   }
 
   assert {
+    condition     = azurerm_subnet.private_endpoints.private_endpoint_network_policies == "NetworkSecurityGroupEnabled"
+    error_message = "Private endpoints must enforce their subnet NSG without enabling route-table policies."
+  }
+
+  # This checks custom subnet rules only. Public ingress to an external workload
+  # profile environment bypasses its subnet; Azure's default NSG rules also apply.
+  assert {
     condition     = alltrue([for rule in azurerm_network_security_group.container_apps.security_rule : rule.access == "Deny" || toset(rule.destination_port_ranges) == toset(["80", "443"])])
-    error_message = "The Container Apps subnet may only open HTTP and HTTPS ingress."
+    error_message = "Custom Container Apps subnet allow rules must stay within the reviewed HTTP/HTTPS ports."
   }
 
   assert {

@@ -5,8 +5,8 @@ resource "azurerm_network_security_group" "private_endpoints" {
   location            = azurerm_resource_group.dev.location
   resource_group_name = azurerm_resource_group.dev.name
   tags                = local.tags
-  # Only Azure's default rules: traffic from inside the VNet and the Azure load
-  # balancer is allowed, everything else inbound is denied.
+  # Azure's default VirtualNetwork and AzureLoadBalancer allow rules still apply.
+  # network.tf enables NSG enforcement for private endpoints in this subnet.
 }
 
 resource "azurerm_subnet_network_security_group_association" "private_endpoints" {
@@ -20,8 +20,11 @@ resource "azurerm_network_security_group" "container_apps" {
   resource_group_name = azurerm_resource_group.dev.name
   tags                = local.tags
 
-  # The environment uses external ingress, so clients must reach HTTPS (and the
-  # HTTP to HTTPS redirect). Every other inbound port stays denied.
+  # This rule applies only to traffic traversing the subnet. Public ingress to
+  # this external workload-profile environment uses the managed public endpoint
+  # and bypasses this NSG. Azure's default VNet/load-balancer rules also remain.
+  # App ingress, authentication and any public IP restrictions need their own
+  # configuration when applications are deployed; this rule does not provide it.
   security_rule {
     name                       = "allow-https-ingress"
     priority                   = 100
