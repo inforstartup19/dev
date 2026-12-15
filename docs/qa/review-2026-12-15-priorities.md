@@ -13,9 +13,9 @@ A l'inici d'aquesta revisió hi havia **95 issues, 92 obertes, i 78 PR, 54 obert
 | #159 / PR #173 | Primera separació dels components Campus integrada el 15/12. Càrrega de dades, adaptador demo/API i CSS Modules continuen pendents |
 | PR #166 | Actualitzacions minor/patch de web integrades després de Repository checks, Campus web i Campus connected flow |
 | PR #169 | Actualitzacions d'API integrades després del reintent correcte de PostgreSQL. L'error original era un HTTP 504 de Docker Hub abans del checkout; SQLite, PostgreSQL i E2E han passat |
-| #157 / PR #171 | Corregir concurrència entre pujada, escaneig i esborrat; mantenir esborrat de versions amb reintent i restriccions del worker. La supressió completa de dades d'usuari continua com a abast pendent |
-| #158 / PR #172 | Depèn de #171. La pertinença residual a un equip no pot sobreviure a l'expulsió de l'espai ni donar drets d'alumne a un docent. Gate: proves PostgreSQL amb rol sense privilegis i lectures sense filtre |
-| #160 | Tornar els canvis aprovats de `main` a `dev`, reconciliar README/CONTRIBUTING i preservar l'ascendència Git. La promoció cap a `main`, la configuració de proteccions i la neteja de branques són passos separats |
+| #157 / PR #171 | Increment documental corregit i integrat: bloqueig compartit entre pujada, escaneig i esborrat; política restrictiva del worker. La supressió completa de dades d'usuari continua pendent |
+| #158 / PR #172 | Correcció de permisos residuals preparada sobre #171 i validada conjuntament: 150 proves PostgreSQL 16.2; 134 SQLite correctes i 16 omeses. La CI remota del head publicat és obligatòria abans del merge |
+| #160 / PR #174 | Sincronització dels canvis aprovats de `main` cap a `dev`, README/CONTRIBUTING reconciliats i ascendència Git preservada. La promoció cap a `main`, les proteccions i la neteja són passos separats |
 | PR #152 → #153 | Cadena d'infraestructura independent. Revisió estàtica i correccions preparades; variables, identitat Reader, preflight i pla real s'han de validar abans de la integració o l'activació corresponent |
 
 Els tests SQLite/PostgreSQL del backend es fan sobre dades sintètiques o bases efímeres. No acrediten una migració segura de les bases reals: es manté el gate #27 abans d'un desplegament persistent.
@@ -28,7 +28,7 @@ La fletxa indica la dependència de la PR següent sobre la branca de l'anterior
 | --- | --- | --- |
 | Seguretat i estructura noves | #171 → #172; #173 independent | Corregir els casos adversos i integrar només amb proves del codi final |
 | Dependències | #161–#170 | #166/#169 integrades. Separar salts majors i errors de codi dels problemes d'infraestructura de CI |
-| Infraestructura | #148, #149, #152 → #153 | #148 apunta a `Dev` majúscula; reconciliar amb el flux `main`/`dev`. #149 queda funcionalment superada pel workflow de `main`; revisar abans de tancar |
+| Infraestructura | #148, #149, #152 → #153 | #148 apunta a `Dev` majúscula; reconciliar amb el flux `main`/`dev`. #149 tancada com a superada: el canvi funcional ja és a `main`; es conserva la branca |
 | Site i Campus | #78; #82; #85 → #88 → #106 → #107 → #117 → #120 → #121 → #122 → #127 → #128 → #129 → #137 → #139 → #140 → #141 → #142 → #145 → #146 → #147 → #150 → #151 | Conservar el recorregut del pilot i les dependències; no integrar les pantalles postpilot només perquè són avantpassats de la branca més recent |
 | Integració React | #81; #130 → #138 | Reconciliar amb la navegació del pilot i les seves sessions, sense crear un tercer model d'autorització |
 | Identitats | #116 → #118 → #119 | #116 parteix de #107. Validar correspondències i sessions segons #89–#90 abans d'unificar les dades |
@@ -71,9 +71,13 @@ Els salts AzureRM 5 de #162–#164 fallen amb l'esquema actual: canvi dels camps
 
 Els límits també són diferents: la descripció vigent de #140 separa **50 MiB de pujada** i **10 MiB d'anàlisi IA**. L'API de documents FastAPI encara documenta PDF/TXT fins a 10 MiB. No s'ha de traslladar un límit o una garantia entre recorreguts sense implementar i provar aquesta unificació.
 
+La revisió local del head de #151 (`aa1779b`) ha passat **246 proves Node** del Site i del handler d'anàlisi. El seu workflow no executa `supabase/tests/*.sql`; aquesta revisió no ha revalidat aquelles polítiques SQL ni cap entorn real. La fusió simulada amb `dev` després de #173 detecta conflictes als dos components Campus: cal adaptar els camps obligatoris i textos de #142 als mòduls extrets, preservant el refactor.
+
+El següent increment concret és incorporar els esquemes i les seves proves SQL en ordre, amb instal·lació i actualització sobre PostgreSQL efímer, abans d'absorbir tota la interfície de #151. Després es poden integrar els blocs #140, #141–#142, #145, #146, #147 i #150–#151 amb les seves comprovacions pròpies.
+
 ## Ordre després d'aquesta integració
 
-1. Tancar els bloquejos tècnics de #171/#172 i conservar el seguiment parcial de #157/#158.
+1. Completar el seguiment parcial de #157/#158: supressió de dades del compte, autorització d'invitacions/memberships i validació operacional.
 2. Reconciliar la cadena del pilot amb la base actual de `dev`, començant per identitats/dades #89 i sessions #90; comprovar el circuit amb estudiant, docent i una persona externa.
 3. Validar lliurament, recepció docent, revisió, permís d'avaluació i assaig en #87/#91/#103, sense obrir els espais postpilot.
 4. Completar QA física Safari/iOS, teclat virtual i VoiceOver (#55, #123–#126); l'emulació Chromium no cobreix aquesta acceptació.
