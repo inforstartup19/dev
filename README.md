@@ -1,80 +1,77 @@
 # IncForStartUp — plataforma de projectes vius
 
-**IncForStartUp** és una plataforma en desenvolupament per convertir idees en projectes vius: definir una intenció, preparar proves, registrar resultats i evidències, incorporar col·laboradors i evolucionar —quan correspongui— cap a una startup o empresa. La proposta és transversal a sectors i perfils, amb un **primer focus en universitats**, sense limitar l'accés a iniciatives independents o empresarials.
+**IncForStartUp** és una plataforma en desenvolupament per convertir idees en projectes vius: definir una intenció, preparar proves, registrar resultats i evidències, incorporar col·laboradors i evolucionar —quan correspongui— cap a una startup o empresa. La proposta és transversal a sectors i perfils.
 
-> **Estat:** repositori de desenvolupament, no producte públic desplegat. Les capacitats experimentals de *Projecte Viu* es validen en pull requests abans d'incorporar-les a `dev`. No confonguis una demostració local amb serveis Azure operatius.
+**Prioritat de llançament: Campus i el circuit estudiant–docent.** La [decisió de producte del 25/11/2026](https://github.com/inforstartup19/dev/issues/44#issuecomment-7172798686) situa els espais Idea, Projecte i Startup després del pilot, sense data. Es conserva el treball existent per a aquesta continuïtat voluntària.
 
-## 🧭 On som?
+## Estat i seguiment
 
 | Àrea | Estat del desenvolupament |
 | --- | --- |
-| Campus universitari | Web Next.js i API FastAPI; recorregut connectat professor–alumne comprovat amb identitat OIDC **de proves** |
-| Projectes privats | Model d'espais i permisos, RLS PostgreSQL, endpoints i documentació; la integració completa de documents sensibles requereix més validació |
-| Projecte Viu | Fitxa curta, proves i evidències **en revisió**; no integrades encara a `dev` ni a la UI productiva |
-| Inc AI i coneixement | Arquitectura i inici d'implementació sota controls d'accés; no és un servei d'IA productiu |
-| Azure i Terraform | Bootstrap, entorn de desenvolupament i integració OIDC documentats; web i API encara no desplegades a Azure |
-| BF — Be First | Primer projecte de referència per validar el recorregut UX; les dades del pilot no equivalen a dades reals o públiques |
+| Campus connectat | Web Next.js i API FastAPI; flux docent–estudiant amb proves sintètiques, autorització per espai i equip |
+| Pilot Quelcom | La cadena de PR del Site i Supabase conserva un recorregut propi. Integrar codi a `dev` no acredita el seu desplegament ni els seus permisos reals |
+| Projectes privats | Vaults, membresies i RLS PostgreSQL; documents amb quarantena i escàner separat. L'activació real exigeix verificar configuració, identitats i emmagatzematge |
+| Projecte Viu | Fitxa curta, proves, evidències i decisions integrades a `dev`; ampliacions i prototips continuen en PR |
+| Inc AI i coneixement | Recuperació extractiva de fonts aprovades amb controls d'accés; el pilot Supabase té una integració separada que s'ha de validar per si mateixa |
+| Infraestructura | Terraform, identitat OIDC i workflows versionats. CI i merge Git són diferents d'un desplegament autoritzat |
+| BF90 / BeFirst90 | Projecte de referència per provar recorreguts amb dades sintètiques i permisos; els exemples no representen qualificacions ni certificacions reals |
 
-**Estratègia d'entorns aprovada:** [DEV → PREPROD → PROD](docs/architecture/environments-release-strategy.md), amb promoció controlada. **No hi ha PostgreSQL desplegat a Azure** i no s'ha iniciat cap desplegament de les aplicacions. En aquesta etapa, tot el nou treball queda a la branca Git `dev`; cap canvi de `main` ni d'infraestructura real sense acord explícit.
+[Roadmap #44](https://github.com/inforstartup19/dev/issues/44) · [Consolidació d'identitats i dades #89](https://github.com/inforstartup19/dev/issues/89) · [Reconciliació de branques #160](https://github.com/inforstartup19/dev/issues/160) · [Gate de migracions #27](https://github.com/inforstartup19/dev/issues/27) · [Revisió de PR i prioritats del 15/12/2026](docs/qa/review-2026-12-15-priorities.md).
 
-**Desenvolupament actiu:** [Issue #27 — reconciliació tècnica](https://github.com/inforstartup19/dev/issues/27) · [PR #17 — fitxa curta](https://github.com/inforstartup19/dev/pull/17) · [PR #47 — migracions reconciliades](https://github.com/inforstartup19/dev/pull/47) · [PR #48 — proves i evidències](https://github.com/inforstartup19/dev/pull/48).
+Les suites `apps/api` i `apps/web` no validen automàticament els esquemes, les funcions i les polítiques del pilot Supabase. La correspondència entre aquests recorreguts es segueix a #89–#91.
 
-## 🗂️ Estructura real del repositori
+## Estructura
 
 | Directori | Propòsit |
 | --- | --- |
-| [`apps/web/`](apps/web/) | Aplicació Next.js: experiència Campus, sessions, espais privats, demos i proves de la web |
-| [`apps/api/`](apps/api/) | API FastAPI/Python: autenticació, permisos, dades, migracions Alembic i proves SQLite/PostgreSQL |
-| [`sites/incforstartup/`](https://github.com/inforstartup19/dev/tree/dev/sites/incforstartup) | Exploració del portal i del recorregut UX; **actualment a `dev`**, no a `main` |
-| [`infra/terraform/`](infra/terraform/) | Bootstrap de l'estat, infraestructura Azure dev, OIDC i mòduls reutilitzables |
-| [`docs/`](docs/) | Arquitectura, decisions, seguretat, producte, referències i full de ruta |
-| [`scripts/`](scripts/) | Automatitzacions, controls locals i comprovacions del repositori |
-| [`.github/workflows/`](.github/workflows/) | GitHub Actions: CI, API, web, flux connectat i validacions Terraform |
-| `src/` i `tests/` | Directoris reservats de la plantilla inicial; les proves vigents són a `apps/api/tests/`, `apps/web/tests/` i als mòduls corresponents |
+| [`apps/web/`](apps/web/) | Aplicació Next.js: Campus, sessions, espais privats, demos i proves |
+| [`apps/api/`](apps/api/) | API FastAPI/Python: autenticació, permisos, dades, Alembic i proves SQLite/PostgreSQL |
+| [`sites/incforstartup/`](sites/incforstartup/) | Còpia versionada del portal i exploracions UX; cada PR documenta l'abast i la relació amb Sites |
+| [`infra/terraform/`](infra/terraform/) | Bootstrap, infraestructura Azure dev, OIDC i mòduls |
+| [`infra/ansible/`](infra/ansible/) | Preparació i validació local de configuració de laboratoris |
+| [`docs/`](docs/) | Arquitectura, decisions, seguretat, producte i evidències de validació |
+| [`scripts/`](scripts/) | Automatitzacions i controls del repositori |
+| [`.github/workflows/`](.github/workflows/) | CI de repositori, API, web, flux connectat i infraestructura |
 
-La distribució de carpetes reflecteix el codi actual. No es presenta `src/` com una tecnologia pendent: les tecnologies del portal i de l'API ja estan definides.
+Les proves són a `apps/api/tests/`, `apps/web/tests/`, `sites/incforstartup/tests/` i als mòduls Terraform. Els directoris buits `src/` i `tests/` de la plantilla ja no formen part de l'estructura.
 
-## 🚀 Com començar
+## Com començar
 
-Per a les comprovacions bàsiques del repositori calen Git i Python 3.11 o superior:
+Les comprovacions bàsiques requereixen Git i Python 3.11 o superior:
 
 ```bash
-git clone https://github.com/inforstartup19/dev.git
+git clone --branch dev https://github.com/inforstartup19/dev.git
 cd dev
 python3 scripts/check_repo.py
 ```
 
-Alternativament, `make check` quan `make` sigui disponible. Aquesta comprovació **no** substitueix els tests de les aplicacions.
+Alternativament, `make check`. Aquesta comprovació de format no substitueix les proves de les aplicacions. Consulta les instruccions de [l'API FastAPI](apps/api/README.md) i [la web Next.js](apps/web/README.md); cada aplicació conserva les seves dependències i el seu lockfile.
 
-Per desenvolupar l'API i la web, consulta les instruccions específiques: [API FastAPI](apps/api/README.md) i [Next.js](apps/web/README.md). Les dependències s'instal·len per aplicació; no calen per executar exclusivament `scripts/check_repo.py`.
+## Branques i integració
 
-## 🔀 Flux de treball i branques
+| Branca | Contingut | Entrada dels canvis |
+| --- | --- | --- |
+| `dev` | Integració del producte i còpia dels canvis ja aprovats a `main` | PR de funcionalitat, correcció o sincronització `main` → `dev` |
+| `main` | Versió estable, workflows i infraestructura | PR de promoció o infraestructura, amb revisió i autorització expressa |
 
-- **`main`** és la branca predeterminada i la portada general del repositori.
-- **`dev`** és la branca d'integració del desenvolupament actiu.
-- Cada funcionalitat es treballa en una branca específica i entra per PR amb proves i revisió. Les PR apilades han de mantenir l'ordre de dependències.
-- El conjunt actual segueix **#17 → #47 → #48**. Les tres PR **no** s'han fusionat a `dev`; abans cal revisar l'estat real de les migracions Alembic i els criteris de seguretat.
-- No s'han d'executar `terraform apply`, desplegaments o migracions només perquè la CI sigui verda. L'auditoria d'una BD Azure DEV inexistent no bloqueja la integració del **codi** a Git `dev`, però el primer desplegament Azure requerirà un gate separat.
-- Promoció prevista: **codi Git `dev` → Azure DEV → Azure PREPROD → Azure PROD**, amb entorns aïllats i aprovacions específiques.
+Les PR apilades s'integren en ordre de dependència. Després de cada merge cal revisar la base, el diff i les proves de la següent. Una branca que encara sosté PR no s'ha d'esborrar com a neteja rutinària; la llista es revisa a #160.
 
-Consulta [CONTRIBUTING.md](CONTRIBUTING.md) i [les decisions d'infraestructura](docs/infrastructure.md). Els controls de branca obligatoris s'han de verificar a GitHub Settings; la presència de workflows no prova que estiguin imposats.
+Els workflows amb credencials Azure mantenen el límit d'execució a `main`. Sincronitzar aquests fitxers cap a `dev` conserva el límit. No s'executen plans, applies, desplegaments ni migracions sobre dades reals pel fet que la CI sigui verda. La [promoció DEV → PREPROD → PROD](docs/architecture/environments-release-strategy.md) té comprovacions i aprovacions pròpies.
 
-## 🧩 Àrees del producte
+[CONTRIBUTING.md](CONTRIBUTING.md) defineix el flux. `CODEOWNERS`, Dependabot i [SECURITY.md](SECURITY.md) documenten revisió, actualitzacions i notificació de vulnerabilitats; l'exigència efectiva de revisions i checks depèn de GitHub Settings.
 
-**Campus i universitats.** Espais docents, equips, projectes, entregues i avaluacions amb rúbrica. [Abast del MVP](docs/product/campus-mvp.md) · [Campus connectat](docs/product/connected-campus.md) · [Model de dades](docs/product/data-model.md).
+## Producte i privacitat
 
-**Projecte Viu.** Fitxa curta privada, prova activa, registre de resultats, evidències declarades i reformulació sense perdre la traçabilitat. La primera integració continua en PR; els tests de CI no acrediten encara el recorregut visual complet. [Roadmap de producte](docs/product/incforstartup-roadmap.md).
+**Campus.** Espais docents, equips, projectes, lliuraments i revisió amb rúbrica. [MVP](docs/product/campus-mvp.md) · [Campus connectat](docs/product/connected-campus.md) · [Model de dades](docs/product/data-model.md).
 
-**Privacitat i col·laboració.** Membresies independents per projecte, polítiques RLS, accés reforçat i circuit de documents privats deshabilitat per defecte fins a verificar els prerequisits d'Azure. [Espais privats](docs/product/private-startup-security.md) · [RLS i emmagatzematge](docs/product/rls-and-document-storage.md) · [Documents privats](docs/product/private-document-pipeline.md) · [Validació del pilot](docs/product/private-pilot-validation.md).
+**Continuïtat després del pilot.** Projecte Viu conserva la prova activa, els resultats i les decisions. Inc Connect, Agreements i Proof requereixen consentiment i permisos propis; una declaració o confirmació entre participants no és una acreditació professional. [Roadmap](docs/product/incforstartup-roadmap.md) · [Pilot Connect i Agreements](docs/product/inc-connect-agreements-bf-pilot.md).
 
-**Projecte de referència.** [BF — Be First](docs/projects/be-first.md) ajuda a verificar la UX sense publicar informació privada del projecte.
+**Dades privades.** [Espais privats](docs/product/private-startup-security.md) · [RLS i emmagatzematge](docs/product/rls-and-document-storage.md) · [Circuit documental](docs/product/private-document-pipeline.md) · [Validació del pilot](docs/product/private-pilot-validation.md).
 
-## ☁️ Infraestructura i desplegament
+**Referència.** [BF90 / BeFirst90](docs/projects/be-first.md) permet validar la UX i la separació de permisos sense publicar informació privada del projecte.
 
-Terraform **1.13.5** defineix bootstrap, estat remot, identitat federada GitHub–Azure i entorn `dev`. Els workflows validen configuració i plans segons el cas; el `plan` no autoritza un `apply` automàtic.
+## Infraestructura
 
-[Estratègia DEV/PREPROD/PROD](docs/architecture/environments-release-strategy.md) · [Infraestructura](docs/infrastructure.md) · [OIDC GitHub–Azure](docs/github-azure.md) · [Terraform plan](docs/terraform-plan.md) · [Xarxa privada](docs/private-network.md) · [Allotjament de les aplicacions](docs/application-hosting.md).
+Terraform **1.13.5** defineix bootstrap, estat remot, identitat federada i configuració `dev`. Els tests simulats i la validació estàtica no demostren la connectivitat, els permisos ni la disponibilitat d'un entorn real. Abans d'aplicar migracions cal verificar l'historial real d'Alembic; una base efímera verda no substitueix aquest inventari.
 
----
-
-**Principi de desenvolupament:** cada nova capacitat ha de respectar la privacitat inicial, mantenir la traçabilitat i passar les validacions abans de considerar-se disponible. Les característiques encara proposades o pendents de desplegament s'identifiquen com a tals.
+[Estratègia d'entorns](docs/architecture/environments-release-strategy.md) · [Infraestructura](docs/infrastructure.md) · [OIDC](docs/github-azure.md) · [Terraform plan](docs/terraform-plan.md) · [Xarxa privada](docs/private-network.md) · [Allotjament](docs/application-hosting.md).
