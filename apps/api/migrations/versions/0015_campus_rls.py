@@ -7,16 +7,23 @@ Mirrors the checks in campus_api/access.py so that a missing check in a future
 endpoint cannot expose another team's projects, submissions or reviews:
 
 - spaces: creator or member.
-- teams: the space's teacher or a member of the team.
+- teams: a current space teacher or a current student who belongs to the team.
 - projects, submissions, reviews: visible when the parent team is visible
-  (nested RLS); written only by team members (projects, submissions) or the
-  space's teacher (reviews).
+  (nested RLS); written only by current students in the team (projects,
+  submissions) or the space's current teacher (reviews). A residual team
+  membership after space revocation or role change grants no student writes.
 - audit_events: written by the actor; read by the actor or the space's teacher.
+  Own audit history remains readable after revocation; cross-actor teacher
+  access requires current membership.
 
 space_memberships, team_memberships, invitations and users stay without RLS:
 the policies above are built on the membership tables (a policy that reads its
 own table recurses), and invitations must be found by token hash by people who
 are not members yet.
+
+The user-first membership indexes already exist in 0001:
+ix_space_membership_user (user_id, space_id) and
+ix_team_membership_user (user_id, team_id). Do not duplicate them here.
 """
 
 import sqlalchemy as sa
@@ -37,10 +44,20 @@ def role_in_space(space, role):
     )
 
 
-def team_member(team):
+def team_member(team, space):
     return (
-        f"EXISTS (SELECT 1 FROM team_memberships tm WHERE tm.team_id = {team} "
-        f"AND tm.user_id = {ACTOR})"
+        f"({role_in_space(space, 'student')} AND EXISTS "
+        f"(SELECT 1 FROM team_memberships tm WHERE tm.team_id = {team} "
+        f"AND tm.user_id = {ACTOR}))"
+    )
+
+
+def writable_team(team):
+    # Only use this indirect lookup on child tables. teams_read uses its own
+    # space_id directly to avoid recursively querying teams from its policy.
+    return (
+        f"EXISTS (SELECT 1 FROM teams member_team WHERE member_team.id = {team} "
+        f"AND {team_member('member_team.id', 'member_team.space_id')})"
     )
 
 
@@ -58,7 +75,8 @@ POLICIES = {
         (
             "teams_read",
             "SELECT",
-            f"USING ({role_in_space('teams.space_id', 'teacher')} OR {team_member('teams.id')})",
+            f"USING ({role_in_space('teams.space_id', 'teacher')} "
+            f"OR {team_member('teams.id', 'teams.space_id')})",
         ),
         ("teams_create", "INSERT", f"WITH CHECK ({role_in_space('teams.space_id', 'student')})"),
     ],
@@ -68,12 +86,12 @@ POLICIES = {
             "SELECT",
             "USING (EXISTS (SELECT 1 FROM teams t WHERE t.id = projects.team_id))",
         ),
-        ("projects_create", "INSERT", f"WITH CHECK ({team_member('projects.team_id')})"),
+        ("projects_create", "INSERT", f"WITH CHECK ({writable_team('projects.team_id')})"),
         (
             "projects_version",
             "UPDATE",
-            f"USING ({team_member('projects.team_id')}) "
-            f"WITH CHECK ({team_member('projects.team_id')})",
+            f"USING ({writable_team('projects.team_id')}) "
+            f"WITH CHECK ({writable_team('projects.team_id')})",
         ),
     ],
     "submissions": [
@@ -86,7 +104,7 @@ POLICIES = {
             "submissions_create",
             "INSERT",
             f"WITH CHECK (submitted_by = {ACTOR} AND EXISTS (SELECT 1 FROM projects p "
-            f"WHERE p.id = submissions.project_id AND {team_member('p.team_id')}))",
+            f"WHERE p.id = submissions.project_id AND {writable_team('p.team_id')}))",
         ),
     ],
     "reviews": [

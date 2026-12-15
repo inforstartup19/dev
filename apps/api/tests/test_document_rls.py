@@ -164,6 +164,9 @@ def test_erasure_requests_are_owner_only_and_completed_by_the_scanner(protected_
         replace(api.settings, database_url=url.render_as_string(hide_password=False))
     )
     try:
+        # Existing permissive scan policies also cover released documents. They
+        # must not provide a second route to erase one without an owner request.
+        assert process_event(scanner, store, scan(store, a, kept), TOPIC) == "released"
         with scanner.begin() as conn:
             # Without an erasure request the scanner cannot erase a document.
             with pytest.raises(DBAPIError):

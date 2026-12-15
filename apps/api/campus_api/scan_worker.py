@@ -11,7 +11,6 @@ from uuid import UUID
 
 from azure.identity import ManagedIdentityCredential
 from azure.servicebus import AutoLockRenewer, ServiceBusClient, TransportType
-from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -19,8 +18,9 @@ from campus_api.blob_store import AzureDocumentStore, BlobRef, StorageFailure
 from campus_api.config import Settings
 from campus_api.database_security import verify_runtime_database
 from campus_api.db import make_engine
+from campus_api.document_lifecycle import erasure_requested, lock_document
 from campus_api.erasure import run_housekeeping
-from campus_api.models import ScanReceipt, VaultDocument
+from campus_api.models import ScanReceipt
 
 HOUSEKEEPING_INTERVAL = 60
 
@@ -100,14 +100,10 @@ def parse_event(raw: bytes, account_url: str, topic: str):
 def process_event(engine, store, raw: bytes, topic: str):
     event = parse_event(raw, store.account_url, topic)
     with Session(engine, expire_on_commit=False) as db:
-        doc = db.scalar(
-            select(VaultDocument)
-            .where(VaultDocument.id == event.document_id, VaultDocument.vault_id == event.vault_id)
-            .with_for_update()
-        )
+        doc = lock_document(db, event.document_id, event.vault_id)
         if doc is None:
             raise InvalidScan("Unknown document")
-        if doc.deleted_at is not None:
+        if doc.deleted_at is not None or erasure_requested(db, doc.id):
             # Erased documents never come back, whatever the scan result says.
             return "ignored"
         if doc.status == "uploading":

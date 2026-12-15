@@ -113,4 +113,8 @@ La interfície `/private`, el BFF de fitxers i la comprovació del context d’a
 - Els events d’auditoria es conserven sense el nom del fitxer.
 - El mateix worker marca com a `failed` les pujades que porten més de 15 minuts en estat `uploading`.
 
+La pujada, la promoció després de l’escaneig i la supressió comparteixen un bloqueig transaccional del document. El worker l’adquireix abans de tocar els blobs i només completa la petició després d’eliminar-los. Així una operació que ja havia començat no pot recrear una còpia després de donar la supressió per acabada. Els resultats d’escaneig ignoren també les peticions de supressió encara pendents. Una política PostgreSQL restrictiva exigeix una petició del propietari per marcar un document com a esborrat, fins i tot si altres polítiques del worker permeten actualitzar-ne l’estat.
+
+Aquest increment tracta els documents. La supressió de dades del compte d’usuari i la política completa de conservació de dades continuen pendents a #157.
+
 La identitat de promoció ha de poder esborrar versions de blobs. Cal comprovar a l’entorn real que el rol assignat ho permet abans d’activar-ho.
