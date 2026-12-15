@@ -31,3 +31,17 @@ run "restricted_federation" {
     error_message = "Permissions must be scoped to the dev resource group and state container."
   }
 }
+
+run "read_only_federation" {
+  command = plan
+
+  assert {
+    condition     = azurerm_federated_identity_credential.github_reader.subject == "repo:inforstartup19@354242787/dev@1450737434:environment:dev-readonly" && azurerm_federated_identity_credential.github_reader.subject != azurerm_federated_identity_credential.github.subject
+    error_message = "The read-only identity must federate only with the separate dev-readonly environment."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.reader.role_definition_name == "Reader" && azurerm_role_assignment.reader.scope == data.azurerm_resource_group.dev.id
+    error_message = "The read-only identity must hold only Reader on the dev resource group."
+  }
+}

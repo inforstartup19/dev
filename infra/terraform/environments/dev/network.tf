@@ -7,11 +7,12 @@ resource "azurerm_virtual_network" "dev" {
 }
 
 resource "azurerm_subnet" "private_endpoints" {
+  # Apply the associated NSG to private endpoint traffic without changing UDR policy.
   name                              = "snet-private-endpoints"
   resource_group_name               = azurerm_resource_group.dev.name
   virtual_network_name              = azurerm_virtual_network.dev.name
   address_prefixes                  = ["10.20.0.0/24"]
-  private_endpoint_network_policies = "Disabled"
+  private_endpoint_network_policies = "NetworkSecurityGroupEnabled"
 }
 
 resource "azurerm_private_dns_zone" "key_vault" {

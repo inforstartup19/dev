@@ -1,0 +1,21 @@
+{
+  "description": "Changes the 'Terraform apply dev' workflow may apply. Review and extend this list in the same pull request that changes the infrastructure scope.",
+  "create": [
+    "azurerm_virtual_network.dev",
+    "azurerm_subnet.private_endpoints",
+    "azurerm_private_dns_zone.key_vault",
+    "azurerm_private_dns_zone_virtual_network_link.key_vault",
+    "azurerm_private_endpoint.key_vault",
+    "azurerm_subnet.container_apps",
+    "azurerm_container_registry.dev",
+    "azurerm_container_app_environment.dev",
+    "azurerm_network_security_group.private_endpoints",
+    "azurerm_subnet_network_security_group_association.private_endpoints",
+    "azurerm_network_security_group.container_apps",
+    "azurerm_subnet_network_security_group_association.container_apps",
+    "azurerm_monitor_diagnostic_setting.key_vault"
+  ],
+  "update": [],
+  "delete": [],
+  "replace": []
+}

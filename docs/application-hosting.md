@@ -10,13 +10,15 @@ Proposta per al MVP: Next.js per a la web i FastAPI per a l’API, executats com
 
 L’entorn utilitza un balancejador extern per permetre la futura web pública. No hi ha cap aplicació, ingress de servei ni URL de producte desplegada en aquesta fase. La futura API podrà tenir ingress intern. La integració amb la VNet permetrà arribar a l’endpoint privat del Key Vault, però encara caldran identitats i permisos de secrets.
 
+El NSG de la subxarxa només avalua el trànsit que hi passa. En aquest entorn extern amb workload profiles, l’ingrés públic arriba per la IP del grup administrat i no travessa la subxarxa; la regla de ports 80/443 no filtra aquest ingrés ni acredita que els altres ports públics estiguin bloquejats. Les regles predeterminades de `VirtualNetwork` i `AzureLoadBalancer` continuen vigents. Caldrà revisar l’ingress, l’autenticació i les restriccions d’IP de cada aplicació en preparar el desplegament. Es manté l’arquitectura externa i el perfil Consumption. Vegeu [els límits dels NSG en Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/firewall-integration).
+
 Azure pot crear recursos auxiliars en un grup administrat per Container Apps. No s’han de modificar manualment. Container Registry té cost propi; els costos de xarxa, logs i futurs workloads també s’han de tenir en compte. Consumption no implica que tota la infraestructura sigui gratuïta.
 
 ## Abans d’aplicar
 
 Un operador de la subscripció ha de registrar `Microsoft.App` i `Microsoft.ContainerRegistry` si encara no estan registrats. `Microsoft.Network` i `Microsoft.OperationalInsights` ja s’han utilitzat en fases anteriors. La identitat GitHub no disposa de permisos de registre a nivell de subscripció.
 
-El pla previst és de tres creacions i cap canvi als recursos existents. El workflow d’apply continua limitat a la fase de xarxa anterior: s’actualitzarà després de revisar el pla d’allotjament.
+La base inicial d’allotjament preveia tres creacions. Els NSG i l’auditoria afegeixen recursos que han d’aparèixer al pla revisat. El workflow d’apply comprova l’abast versionat a `infra/terraform/environments/dev/apply-policy.json`; les actualitzacions de recursos existents continuen bloquejades. Cal revisar el pla i autoritzar-lo abans d’executar-lo.
 
 ## Fases següents
 

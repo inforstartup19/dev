@@ -1,34 +1,58 @@
-"""Allow only the five reviewed private-network creations, or an unchanged plan."""
+"""Allow only the changes listed in the dev apply policy, or an unchanged plan.
+
+The policy lives next to the Terraform code
+(infra/terraform/environments/dev/apply-policy.json) so that widening what the
+apply workflow may change is reviewed in the same pull request as the change.
+"""
 
 import json
 import sys
+from pathlib import Path
 
-
-ALLOWED_CREATES = {
-    "azurerm_virtual_network.dev",
-    "azurerm_subnet.private_endpoints",
-    "azurerm_private_dns_zone.key_vault",
-    "azurerm_private_dns_zone_virtual_network_link.key_vault",
-    "azurerm_private_endpoint.key_vault",
+POLICY = (
+    Path(__file__).resolve().parents[1]
+    / "infra"
+    / "terraform"
+    / "environments"
+    / "dev"
+    / "apply-policy.json"
+)
+KINDS = {
+    ("create",): "create",
+    ("update",): "update",
+    ("delete",): "delete",
+    ("delete", "create"): "replace",
+    ("create", "delete"): "replace",
 }
 
 
-def main():
-    plan = json.load(sys.stdin)
+def load_policy(path=POLICY):
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    return {kind: set(raw.get(kind, [])) for kind in ("create", "update", "delete", "replace")}
+
+
+def violations(plan, policy):
     if plan.get("errored") or plan.get("complete") is False:
-        print("The Terraform plan is incomplete or errored.", file=sys.stderr)
-        return 1
+        return ["The Terraform plan is incomplete or errored."]
+    found = []
     for resource in plan.get("resource_changes", []):
-        actions = resource["change"]["actions"]
-        if actions == ["no-op"]:
+        actions = tuple(resource["change"]["actions"])
+        if actions == ("no-op",):
             continue
-        if resource.get("mode") == "data" and actions == ["read"]:
+        if resource.get("mode") == "data" and actions == ("read",):
             continue
-        if resource["address"] in ALLOWED_CREATES and actions == ["create"]:
-            continue
-        print(f"Unexpected change: {resource['address']} {actions}", file=sys.stderr)
+        kind = KINDS.get(actions)
+        if kind is None or resource["address"] not in policy[kind]:
+            found.append(f"Unexpected change: {resource['address']} {list(actions)}")
+    return found
+
+
+def main():
+    problems = violations(json.load(sys.stdin), load_policy())
+    if problems:
+        print("\n".join(problems), file=sys.stderr)
         return 1
-    print("Plan matches the authorized dev resource creations; no updates or deletions.")
+    print("Plan matches the dev apply policy.")
     return 0
 
 
