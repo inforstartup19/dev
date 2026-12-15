@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 
 from azure.core import MatchConditions
-from azure.core.exceptions import AzureError, ResourceExistsError
+from azure.core.exceptions import AzureError, ResourceExistsError, ResourceNotFoundError
 from azure.identity import ManagedIdentityCredential
 from azure.storage.blob import BlobServiceClient, ContentSettings
 
@@ -140,3 +140,29 @@ class AzureDocumentStore:
                 raise StorageFailure("Promotion unavailable") from exc
         except AzureError as exc:
             raise StorageFailure("Promotion unavailable") from exc
+
+    def erase(self, key):
+        """Delete the current blob and every previous version in both containers.
+
+        Soft delete keeps the data recoverable by an administrator for the account's
+        retention period (7 days); after that Azure purges it.
+        """
+        client = self.clients["promote"]
+        try:
+            for name in ("quarantine", "released"):
+                container = client.get_container_client(name)
+                try:
+                    container.delete_blob(key, timeout=20)
+                except ResourceNotFoundError:
+                    pass
+                for blob in container.list_blobs(
+                    name_starts_with=key, include=["versions"], timeout=20
+                ):
+                    if blob.name != key or not blob.version_id:
+                        continue
+                    try:
+                        container.delete_blob(key, version_id=blob.version_id, timeout=20)
+                    except ResourceNotFoundError:
+                        pass
+        except AzureError as exc:
+            raise StorageFailure("Erasure unavailable") from exc
