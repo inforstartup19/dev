@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from campus_api.auth import DB, Actor, require_private_context
 from campus_api.blob_store import MAX_BYTES, BlobRef, StorageFailure, checked_bytes
+from campus_api.document_lifecycle import erasure_requested, lock_document
 from campus_api.models import DocumentErasureRequest, ProjectVault, VaultDocument, VaultEvent
 from campus_api.schemas import Output
 from campus_api.vaults import Limit, Offset, member
@@ -109,17 +110,28 @@ async def upload_document(vault_id: UUID, request: Request, db: DB, actor: Actor
     )
     db.add(doc)
     await run_in_threadpool(db.commit)
+    return await run_in_threadpool(
+        finish_upload, db, actor, doc.id, doc.vault_id, store, bytes(data), media_type
+    )
+
+
+def finish_upload(db, actor, document_id, vault_id, store, data, media_type):
+    # The metadata commit allows recovery after a failed upload. Re-read it under
+    # the same lock used by the scanner/eraser before touching external storage.
+    doc = lock_document(db, document_id, vault_id)
+    if doc is None or doc.deleted_at is not None or erasure_requested(db, doc.id):
+        raise HTTPException(404, "Document not found")
+    if doc.status != "uploading":
+        raise HTTPException(409, "Document upload is no longer active")
     try:
-        ref = await run_in_threadpool(
-            store.upload, f"{doc.vault_id}/{doc.id}", bytes(data), media_type
-        )
+        ref = store.upload(f"{doc.vault_id}/{doc.id}", data, media_type)
     except StorageFailure as exc:
         doc.status = "failed"
-        await run_in_threadpool(db.commit)
+        db.commit()
         raise HTTPException(502, "Document upload failed") from exc
     doc.source_etag, doc.source_version, doc.status = ref.etag, ref.version, "quarantined"
     audit_document(db, actor, doc, "document.uploaded")
-    await run_in_threadpool(db.commit)
+    db.commit()
     return doc
 
 

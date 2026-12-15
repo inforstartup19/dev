@@ -11,6 +11,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from campus_api.blob_store import StorageFailure
+from campus_api.document_lifecycle import lock_document
 from campus_api.models import DocumentErasureRequest, VaultDocument
 
 log = logging.getLogger(__name__)
@@ -24,7 +25,11 @@ def expire_abandoned_uploads(engine, now=None):
     with Session(engine) as db:
         result = db.execute(
             update(VaultDocument)
-            .where(VaultDocument.status == "uploading", VaultDocument.created_at < cutoff)
+            .where(
+                VaultDocument.status == "uploading",
+                VaultDocument.created_at < cutoff,
+                VaultDocument.deleted_at.is_(None),
+            )
             .values(status="failed")
         )
         db.commit()
@@ -46,32 +51,34 @@ def process_erasures(engine, store, limit=20):
             .limit(limit)
         ).all()
     for request in pending:
-        key = f"{request.vault_id}/{request.document_id}"
-        try:
-            store.erase(key)
-        except StorageFailure:
-            log.warning("Blob erasure failed; it will be retried", extra={"request": request.id})
-            continue
         with Session(engine) as db:
-            moment = datetime.now(UTC)
-            doc = db.scalar(
-                select(VaultDocument)
-                .where(
-                    VaultDocument.id == request.document_id,
-                    VaultDocument.vault_id == request.vault_id,
-                )
-                .with_for_update()
-            )
-            if doc is not None and doc.deleted_at is None:
-                doc.filename, doc.deleted_at = ERASED_FILENAME, moment
-            db.execute(
-                update(DocumentErasureRequest)
+            # Lock before deleting any Blob. An in-flight upload/promotion must
+            # finish first; once completed, later writers see the tombstone.
+            doc = lock_document(db, request.document_id, request.vault_id)
+            current = db.scalar(
+                select(DocumentErasureRequest)
                 .where(
                     DocumentErasureRequest.id == request.id,
                     DocumentErasureRequest.completed_at.is_(None),
                 )
-                .values(completed_at=moment)
+                .with_for_update()
             )
+            if current is None:
+                continue
+            if doc is None:
+                log.error("Erasure document is unavailable", extra={"request": request.id})
+                continue
+            try:
+                store.erase(f"{request.vault_id}/{request.document_id}")
+            except StorageFailure:
+                log.warning(
+                    "Blob erasure failed; it will be retried", extra={"request": request.id}
+                )
+                continue
+            moment = datetime.now(UTC)
+            if doc.deleted_at is None:
+                doc.filename, doc.deleted_at = ERASED_FILENAME, moment
+            current.completed_at = moment
             db.commit()
             completed += 1
     return completed

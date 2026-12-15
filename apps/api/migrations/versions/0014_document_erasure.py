@@ -89,6 +89,15 @@ def upgrade():
         )
     )
     op.execute(sa.text("GRANT UPDATE (filename, deleted_at) ON vault_documents TO incfs_scanner"))
+    # The older scanner_update policy is permissive and also covers released and
+    # blocked rows. An additional permissive policy alone cannot guard deletion.
+    op.execute(
+        sa.text(
+            "CREATE POLICY scanner_erasure_guard ON vault_documents AS RESTRICTIVE "
+            f"FOR UPDATE TO incfs_scanner USING (true) "
+            f"WITH CHECK (deleted_at IS NULL OR {requested})"
+        )
+    )
     op.execute(
         sa.text(
             f"CREATE POLICY scanner_erase ON vault_documents FOR UPDATE TO incfs_scanner "
@@ -107,6 +116,7 @@ def upgrade():
 
 def downgrade():
     if op.get_bind().dialect.name == "postgresql":
+        op.execute(sa.text("DROP POLICY scanner_erasure_guard ON vault_documents"))
         op.execute(sa.text("DROP POLICY scanner_expire ON vault_documents"))
         op.execute(sa.text("DROP POLICY scanner_erase ON vault_documents"))
         op.execute(
